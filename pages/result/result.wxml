@@ -1,0 +1,44 @@
+<navigation-bar title="投票结果" back="{{true}}" color="#172B35" background="#FFFFFF"></navigation-bar>
+<scroll-view class="scroll" scroll-y type="list">
+  <view class="content">
+    <block wx:if="{{error}}">
+      <include src="../../components/load-error.wxml"/>
+    </block>
+    <block wx:elif="{{party}}">
+      <include src="../../components/user-switch.wxml"/>
+      <include src="../../components/poll-summary.wxml"/>
+      <block wx:if="{{poll}}">
+        <view class="tally" wx:if="{{!party.terminal && !finalPlan}}">
+          <view wx:if="{{!poll.total}}">{{poll.open ? '还没有人投票。' : '本轮无人投票，没有获胜方案。'}}{{canEdit ? '可手动确认或返回推荐页重投。' : ''}}</view>
+          <view wx:elif="{{poll.tied}}">最高票平票：{{poll.leaderNames}}。{{poll.open ? '本轮尚未结束。' : viewer.isOwner ? '请手动选择最终方案，或为并列方案发起下一轮投票。' : '等待发起人决定是否加投。'}}</view>
+          <view wx:else>{{poll.open ? '暂时领先' : '最高票'}}：{{poll.leaderNames}}。{{poll.open ? '' : '等待发起人确认。'}}</view>
+        </view>
+        <view wx:for="{{ballotPlans}}" wx:key="id" class="card">
+          <navigator url="/pages/detail/detail?partyId={{party.id}}&planId={{item.id}}&from=poll">
+            <view class="title">{{item.title}} ›</view>
+            <view class="muted">{{item.route}}</view>
+            <view class="muted">总计 ¥{{item.total}} · 人均约 ¥{{item.perPerson}}</view>
+          </navigator>
+          <view class="poll-label">{{item.count}} 票 · {{item.percent}}%{{item.chosen ? ' · 我的选择' : ''}}{{item.final ? ' · 最终方案' : ''}}</view>
+          <view class="poll-track"><view class="poll-fill" style="width: {{item.percent}}%;"></view></view>
+          <button wx:if="{{item.canConfirm}}" class="secondary" disabled="{{busy}}" data-id="{{item.id}}" bindtap="decide">确认为最终方案</button>
+        </view>
+        <block wx:if="{{canEdit && poll.tied}}">
+          <include src="../../components/poll-settings.wxml"/>
+        </block>
+        <navigator wx:if="{{poll.open}}" class="primary" open-type="redirect" url="/pages/vote/vote?partyId={{party.id}}">{{poll.myChoice ? (poll.allowChange ? '修改投票' : '查看我的投票') : '去投票'}}</navigator>
+      </block>
+      <view wx:if="{{history.length}}" class="title history-title">历史轮次</view>
+      <view wx:for="{{history}}" wx:key="id" class="card">
+        <view class="title">第 {{item.round}} 轮 · {{item.total}} 人投票</view>
+        <view class="muted" wx:if="{{item.myChoice}}">我的选择：{{item.myChoice}}</view>
+        <view wx:for="{{item.choices}}" wx:for-item="choice" wx:key="id">
+          <view class="poll-label">{{choice.title}} · {{choice.count}} 票（{{choice.percent}}%）</view>
+          <view class="muted">{{choice.route}}</view>
+        </view>
+      </view>
+      <navigator class="secondary" open-type="switchTab" url="/pages/mine/mine">我的聚会</navigator>
+    </block>
+    <view wx:else class="muted">加载中…</view>
+  </view>
+</scroll-view>

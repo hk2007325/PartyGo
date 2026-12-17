@@ -1,0 +1,44 @@
+<navigation-bar title="PartyGo" back="{{false}}" color="#172B35" background="#FFFFFF"></navigation-bar>
+<scroll-view class="scroll" scroll-y type="list">
+  <view class="content">
+    <view class="intro">
+      <view class="heading">这次聚会，去哪儿？</view>
+      <view class="muted">填好地点、时间和预算，比较最多三套行程，再投票选出喜欢的方案。</view>
+      <button class="primary" bindtap="start">发起聚会</button>
+      <navigator class="secondary" open-type="switchTab" url="/pages/mine/mine">我的聚会</navigator>
+    </view>
+    <view wx:if="{{loading}}" class="muted">正在读取聚会…</view>
+    <view wx:elif="{{error}}" class="card">
+      <view class="error">{{error}}</view>
+      <button class="secondary" bindtap="reload">重新加载聚会</button>
+    </view>
+    <block wx:else>
+      <view wx:if="{{warning}}" class="card error">{{warning}}</view>
+      <view class="card">
+        <view class="title">正在投票 · {{voting.length}}</view>
+        <view wx:if="{{!voting.length}}" class="muted">目前没有进行中的投票</view>
+        <navigator wx:for="{{voting}}" wx:key="id" class="record" url="{{item.url}}">
+          <view class="record-title">{{item.title}}</view>
+          <view class="muted">{{item.time}}</view>
+          <view class="amount">{{item.role}} · 进入投票 ›</view>
+        </navigator>
+      </view>
+      <view class="card">
+        <view class="title">最近参与</view>
+        <view wx:if="{{!recent.length}}" class="muted">投票后，最近参与的聚会会显示在这里。</view>
+        <navigator wx:for="{{recent}}" wx:key="id" class="record" url="{{item.url}}">
+          <view class="record-title">{{item.title}}</view>
+          <view class="muted">{{item.time}}</view>
+          <view class="amount">{{item.statusLabel}} · {{item.action}} ›</view>
+        </navigator>
+      </view>
+    </block>
+    <view class="card">
+      <view class="title">按场景发起</view>
+      <view class="scenes">
+        <view wx:for="{{types}}" wx:key="*this" class="scene" data-type="{{item}}" bindtap="start" aria-role="button">{{item}}</view>
+      </view>
+    </view>
+    <view class="muted">本地体验版 · 方案为模拟数据，记录仅保存在本机。</view>
+  </view>
+</scroll-view>

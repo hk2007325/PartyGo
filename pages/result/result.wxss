@@ -1,0 +1,9 @@
+.tally {
+  color: #00584b;
+  background: #e0f1ec;
+  line-height: 1.65;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+  border-radius: 16rpx;
+}
+.history-title { margin-top: 32rpx; }

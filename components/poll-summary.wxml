@@ -1,0 +1,18 @@
+<view class="card">
+  <view class="title">{{party.title}}</view>
+  <view class="amount">{{party.statusLabel}}{{party.terminal ? ' · 仅供回顾' : ''}}</view>
+  <view class="muted">{{party.location}} · {{party.people}} 人 · 预算 ¥{{party.budget}}</view>
+  <view class="muted" wx:if="{{party.timeText}}">{{party.timeText}}</view>
+  <view class="muted" wx:if="{{party.meetingPoint}}">集合：{{party.meetingPoint}}</view>
+  <view wx:if="{{poll}}">
+    <view class="poll-label">第 {{poll.round}} 轮 · {{poll.statusText}}</view>
+    <view class="muted">截止：{{poll.deadline}} · {{poll.allowChange ? '允许改票' : '不可改票'}}</view>
+    <view wx:if="{{poll.closedTime}}" class="muted">结束于 {{poll.closedTime}}</view>
+    <view class="poll-label">已投 {{poll.total}} 人 / 预计 {{poll.expected}} 人 · {{poll.progress}}%</view>
+    <view class="poll-track"><view class="poll-fill" style="width: {{poll.progress > 100 ? 100 : poll.progress}}%;"></view></view>
+    <view class="amount">{{poll.myChoice ? '我的选择：' + poll.myChoice : '我尚未投票'}}</view>
+    <button wx:if="{{viewer.isOwner && poll.open}}" class="secondary" disabled="{{busy}}" bindtap="closeVoting">提前结束投票</button>
+  </view>
+  <view class="muted" wx:else>当前没有进行中的投票。</view>
+  <navigator wx:if="{{finalPlan}}" class="link" url="/pages/detail/detail?partyId={{party.id}}&planId={{finalPlan.id}}">已锁定 · {{finalPlan.title}} ›</navigator>
+</view>

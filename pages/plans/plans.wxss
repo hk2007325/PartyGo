@@ -1,0 +1,28 @@
+.notice { color: #006958; margin: 28rpx 0; font-size: 26rpx; }
+.hint { font-size: 27rpx; color: #516276; margin-bottom: 24rpx; }
+.route { margin: 20rpx 0; line-height: 1.6; }
+.candidate { border: 3rpx solid #fff; }
+.outlined { border-color: #00846c; }
+.price { margin-top: 20rpx; color: #006958; font-weight: 600; font-size: 32rpx; }
+.reason { margin-top: 18rpx; font-size: 27rpx; line-height: 1.6; }
+.compare { padding: 24rpx 16rpx; }
+.compare-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #e0e9e8;
+  font-size: 25rpx;
+}
+.metric { width: 164rpx; color: #516276; padding-left: 6rpx; word-break: break-all; }
+.cell { flex: 1; min-width: 0; padding: 0 4rpx; text-align: center; word-break: break-all; }
+.header { font-weight: 600; background: #edf6f3; color: #006958; }
+.caption, .matched { font-size: 24rpx; color: #516276; line-height: 1.6; margin-top: 10rpx; }
+.advice {
+  color: #80500b;
+  background: #fff3db;
+  line-height: 1.6;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin: 20rpx 0;
+}

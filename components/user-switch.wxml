@@ -1,0 +1,7 @@
+<view class="local-note">本机模拟 · 暂未接入微信群分享和跨设备同步</view>
+<picker wx:if="{{viewer.development}}" range="{{viewer.users}}" range-key="label" value="{{viewer.index}}" disabled="{{busy}}" bindchange="changeUser">
+  <view class="identity-bar">
+    <view>{{viewer.nickname}}{{viewer.isOwner ? ' · 发起人' : ''}}</view>
+    <view class="amount">切换模拟用户 ›</view>
+  </view>
+</picker>

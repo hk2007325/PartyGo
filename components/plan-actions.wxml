@@ -1,0 +1,7 @@
+<template name="planActions">
+  <view wx:if="{{canEdit || plan.final}}" class="plan-actions">
+    <button wx:if="{{canEdit && multiple}}" class="plan-button {{plan.checked ? 'picked' : ''}}" disabled="{{busy}}" data-id="{{plan.id}}" bindtap="togglePlan">{{plan.checked ? '✓ 已勾选' : '勾选方案'}}</button>
+    <button wx:if="{{plan.canConfirm}}" class="plan-button decide" disabled="{{busy}}" data-id="{{plan.id}}" bindtap="decide">直接确定</button>
+    <view wx:elif="{{plan.final}}" class="final-tag">最终方案</view>
+  </view>
+</template>

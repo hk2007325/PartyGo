@@ -1,0 +1,19 @@
+<view class="card">
+  <view class="title">{{runoff ? '平票加投' : '投票设置'}}</view>
+  <view class="muted" wx:if="{{runoff}}">只对并列第一的方案重新投票，新一轮从零票开始。</view>
+  <view class="muted" wx:else>发起后固定候选范围，结束本轮后可再发起新投票。</view>
+  <view class="poll-label">截止日期与时间（本机时间）</view>
+  <view class="poll-fields">
+    <picker mode="date" value="{{deadlineDate}}" start="{{today}}" data-field="deadlineDate" bindchange="setRule">
+      <view class="poll-input">{{deadlineDate}}　›</view>
+    </picker>
+    <picker mode="time" value="{{deadlineTime}}" data-field="deadlineTime" bindchange="setRule">
+      <view class="poll-input">{{deadlineTime}}　›</view>
+    </picker>
+  </view>
+  <view class="poll-fields">
+    <view>允许截止前修改投票</view>
+    <switch checked="{{allowChange}}" color="#006958" data-field="allowChange" bindchange="setRule"/>
+  </view>
+  <button class="primary" loading="{{busy}}" disabled="{{busy || (!runoff && checkedCount < 2)}}" bindtap="launch">{{runoff ? '仅对平票方案发起加投' : '发起投票（已选 ' + checkedCount + ' 套）'}}</button>
+</view>

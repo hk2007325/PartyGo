@@ -1,0 +1,20 @@
+.categories, .filters, .meta, .actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.categories { background: #fff; padding: 8rpx; border-radius: 18rpx; }
+.category { flex: 1; text-align: center; line-height: 80rpx; font-size: 29rpx; color: #516276; }
+.active { border-radius: 14rpx; background: #006958; color: #fff; font-weight: 600; }
+.filters { padding: 8rpx 10rpx; }
+.filters .amount { line-height: 88rpx; }
+.meta { margin-bottom: 16rpx; }
+.meta .muted { flex: 1; margin-right: 12rpx; font-size: 26rpx; }
+.badge { font-size: 26rpx; border-radius: 10rpx; padding: 6rpx 16rpx; color: #00584b; background: #e0f1ec; }
+.draft, .ended, .cancelled { color: #516276; background: #eef2f6; }
+.pending { color: #87510e; background: #fff2da; }
+.voting { color: #fff; background: #006958; }
+.actions { flex-wrap: wrap; justify-content: flex-start; margin-top: 20rpx; border-top: 1rpx solid #eef2f6; }
+.actions .link { margin: 12rpx 28rpx 0 0; font-size: 27rpx; line-height: 72rpx; }
+.danger { color: #ad3020; }

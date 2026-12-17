@@ -1,0 +1,54 @@
+<navigation-bar title="我的聚会" back="{{false}}" color="#172B35" background="#FFFFFF"></navigation-bar>
+<scroll-view class="scroll" scroll-y type="list">
+  <view class="content">
+    <view wx:if="{{loading}}" class="muted">加载中…</view>
+    <block wx:elif="{{error}}">
+      <include src="../../components/load-error.wxml"/>
+    </block>
+    <block wx:else>
+      <include src="../../components/user-switch.wxml"/>
+      <view class="categories">
+        <view wx:for="{{categories}}" wx:key="key" aria-role="button" data-key="{{item.key}}" bindtap="chooseCategory"
+          class="category {{category === item.key ? 'active' : ''}}">{{item.label}}</view>
+      </view>
+      <view class="filters">
+        <picker mode="selector" range="{{statuses}}" range-key="label" value="{{statusIndex}}" bindchange="selectStatus">
+          <view class="amount">{{statuses[statusIndex].label}} ▾</view>
+        </picker>
+        <view class="muted">共 {{parties.length}} 条</view>
+      </view>
+      <view wx:if="{{warning}}" class="card error">{{warning}}</view>
+      <view wx:if="{{!parties.length}}" class="card">
+        <block wx:if="{{hasRecords || category !== 'all' || statusIndex}}">
+          <view class="title">没有符合条件的记录</view>
+          <view wx:if="{{category === 'joined'}}" class="muted">投过票的聚会会出现在这里，包括以前的轮次。</view>
+          <button class="secondary" bindtap="resetFilters">查看全部聚会</button>
+        </block>
+        <block wx:else>
+          <view class="title">{{warning ? '暂无可显示的记录' : '还没有聚会'}}</view>
+          <button class="primary" bindtap="create">发起聚会</button>
+        </block>
+      </view>
+      <view wx:for="{{parties}}" wx:key="id" class="card">
+        <view class="meta">
+          <view class="muted">{{item.role}}</view>
+          <view class="badge {{item.status}}">{{item.statusLabel}}</view>
+        </view>
+        <view class="title">{{item.title}}</view>
+        <view wx:if="{{item.time}}" class="muted">{{item.time}}</view>
+        <view wx:if="{{item.description}}" class="muted">{{item.description}}</view>
+        <view wx:if="{{item.warning}}" class="error">{{item.warning}}</view>
+        <view class="actions" wx:if="{{item.draftKey}}">
+          <view wx:if="{{!item.invalid}}" class="link" aria-role="button" data-key="{{item.draftKey}}" bindtap="resume">继续编辑</view>
+          <view class="link danger" aria-role="button" data-id="{{item.id}}" bindtap="confirmRemoval">删除草稿</view>
+        </view>
+        <view class="actions" wx:else>
+          <navigator class="link" url="{{item.url}}">{{item.action}} ›</navigator>
+          <navigator wx:if="{{item.direct}}" class="link" url="/pages/plans/plans?partyId={{item.id}}">聚会记录</navigator>
+          <view wx:if="{{item.canCopy}}" class="link" aria-role="button" data-id="{{item.id}}" bindtap="copy">复制新建</view>
+          <view wx:if="{{item.canCancel}}" class="link danger" aria-role="button" data-id="{{item.id}}" bindtap="confirmRemoval">取消聚会</view>
+        </view>
+      </view>
+    </block>
+  </view>
+</scroll-view>

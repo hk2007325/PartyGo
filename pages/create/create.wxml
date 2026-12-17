@@ -1,0 +1,103 @@
+<navigation-bar title="{{editId ? '修改聚会' : '创建聚会'}}" back="{{false}}" color="#172B35" background="#FFFFFF"></navigation-bar>
+<scroll-view class="scroll" scroll-y type="list">
+  <view class="content">
+    <view wx:if="{{loading}}" class="muted">读取表单中…</view>
+    <block wx:elif="{{loadError}}">
+      <view class="error">{{loadError}}</view>
+      <button class="secondary" bindtap="reload">重新读取</button>
+      <navigator class="link" open-type="switchTab" url="/pages/mine/mine">返回我的聚会</navigator>
+    </block>
+    <block wx:else>
+      <view wx:if="{{development}}" class="status">当前模拟用户：{{nickname}}</view>
+      <view wx:if="{{copied}}" class="card">
+        <view class="title">复制为新聚会</view>
+        <view class="muted">请重新选择日期。新聚会将独立保存，原行程和选票不受影响。</view>
+        <view class="link" bindtap="newParty">切换到新建聚会</view>
+      </view>
+      <view wx:if="{{editId}}" class="card">
+        <view class="title">正在修改已有聚会</view>
+        <view class="muted">保存后会重新匹配，已结束的投票可在历史轮次中查看。</view>
+        <view class="link" bindtap="newParty">切换到新建聚会</view>
+      </view>
+      <view class="status">{{draftStatus}}</view>
+      <view wx:if="{{draftError}}" class="error" bindtap="flush">{{draftError}} · 点此重试</view>
+      <view class="card">
+        <view class="title">聚会信息</view>
+        <view class="label">聚会名称</view>
+        <input class="field" data-field="title" value="{{form.title}}" maxlength="30" placeholder="例如：期末聚餐" bindinput="edit"/>
+        <view class="label">聚会类型</view>
+        <view class="choices">
+          <view wx:for="{{types}}" wx:key="*this" class="chip {{form.type === item ? 'active' : ''}}" aria-role="button"
+            data-field="type" data-value="{{item}}" bindtap="choose">{{item}}</view>
+        </view>
+        <view class="label">所在城市及行政区</view>
+        <picker mode="region" value="{{form.region}}" data-field="region" bindchange="edit">
+          <view class="field">{{form.region[1]}} · {{form.region[2]}}　›</view>
+        </picker>
+        <view class="label">集合地点（选填）</view>
+        <input class="field" data-field="meetingPoint" value="{{form.meetingPoint}}" maxlength="80" placeholder="例如：深大地铁站 A 出口" bindinput="edit"/>
+      </view>
+      <view class="card">
+        <view class="title">人数与预算</view>
+        <view class="label">参与人数（含自己）</view>
+        <input class="field" data-field="people" value="{{form.people}}" type="number" maxlength="10" placeholder="1 至 100 人" bindinput="edit"/>
+        <view class="label">预算类型</view>
+        <view class="choices">
+          <view class="chip {{form.budgetType === 'perPerson' ? 'active' : ''}}" data-field="budgetType" data-value="perPerson" bindtap="choose">人均预算</view>
+          <view class="chip {{form.budgetType === 'total' ? 'active' : ''}}" data-field="budgetType" data-value="total" bindtap="choose">总预算</view>
+        </view>
+        <view class="label">{{form.budgetType === 'total' ? '全员合计' : '每人'}}（元）</view>
+        <input class="field" data-field="budget" value="{{form.budget}}" type="digit" maxlength="15" placeholder="输入金额，最多两位小数" bindinput="edit"/>
+        <view wx:if="{{budgetText}}" class="estimate">{{budgetText}}</view>
+        <view wx:if="{{budgetError}}" class="error">{{budgetError}}</view>
+      </view>
+      <view class="card">
+        <view class="title">聚会时间</view>
+        <view class="label">聚会日期</view>
+        <picker mode="date" start="{{today}}" value="{{form.date || today}}" data-field="date" bindchange="edit">
+          <view class="field">{{form.date || '选择日期'}}　›</view>
+        </picker>
+        <view class="row">
+          <view class="half">
+            <view class="label">开始时间</view>
+            <picker mode="time" value="{{form.startTime || '18:00'}}" data-field="startTime" bindchange="edit">
+              <view class="field">{{form.startTime || '选择时间'}}　›</view>
+            </picker>
+          </view>
+          <view class="half">
+            <view class="label">结束时间</view>
+            <picker mode="time" value="{{form.endTime || '21:00'}}" data-field="endTime" bindchange="edit">
+              <view class="field">{{form.endTime || '选择时间'}}　›</view>
+            </picker>
+          </view>
+        </view>
+        <view wx:if="{{duration}}" class="estimate">可用时长：{{duration}}</view>
+        <view wx:elif="{{timeError}}" class="error">{{timeError}}</view>
+        <view wx:else class="muted">请选择同一天的时间段</view>
+      </view>
+      <view class="card">
+        <view class="title">活动偏好（可多选）</view>
+        <view class="choices">
+          <view wx:for="{{preferences}}" wx:key="*this" class="chip {{selected[index] ? 'active' : ''}}" aria-role="button"
+            data-field="preferences" data-value="{{item}}" bindtap="togglePreference">{{item}}</view>
+        </view>
+        <view class="label">活动环境</view>
+        <view class="choices">
+          <view wx:for="{{environments}}" wx:key="*this" class="chip {{form.environment === item ? 'active' : ''}}" aria-role="button"
+            data-field="environment" data-value="{{item}}" bindtap="choose">{{item}}</view>
+        </view>
+        <view class="label">交通方式</view>
+        <view class="choices">
+          <view wx:for="{{transport}}" wx:key="*this" class="chip {{form.transport === item ? 'active' : ''}}" aria-role="button"
+            data-field="transport" data-value="{{item}}" bindtap="choose">{{item}}</view>
+        </view>
+        <view class="label">特殊需求（选填）</view>
+        <textarea class="notes" data-field="requirements" value="{{form.requirements}}" maxlength="300" placeholder="例如：需要包间、有素食选择" bindinput="edit"/>
+      </view>
+      <view class="muted">场地均为演示数据，目前仅覆盖深圳市南山区。仅估算场地间交通，集合地点和特殊需求请自行核对。</view>
+      <view wx:if="{{draftError}}" class="error" bindtap="flush">{{draftError}} · 点此重试</view>
+      <view wx:if="{{error}}" class="error">{{error}}</view>
+      <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="submit">{{editId ? '保存修改并查看方案' : '发起聚会并查看方案'}}</button>
+    </block>
+  </view>
+</scroll-view>

@@ -1,0 +1,5 @@
+<view class="card">
+  <view class="error">{{error}}</view>
+  <button class="secondary" bindtap="reload">重新加载</button>
+  <navigator class="link" open-type="switchTab" url="/pages/home/home">返回首页</navigator>
+</view>

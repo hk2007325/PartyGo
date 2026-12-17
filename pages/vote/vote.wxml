@@ -1,0 +1,25 @@
+<navigation-bar title="聚会投票" back="{{true}}" color="#172B35" background="#FFFFFF"></navigation-bar>
+<scroll-view class="scroll" scroll-y type="list">
+  <view class="content">
+    <block wx:if="{{error}}">
+      <include src="../../components/load-error.wxml"/>
+    </block>
+    <block wx:elif="{{party}}">
+      <include src="../../components/user-switch.wxml"/>
+      <include src="../../components/poll-summary.wxml"/>
+      <view class="rule" wx:if="{{poll.open}}">每轮每人一票。{{poll.allowChange ? '改投其他方案会替换原票。' : '提交后不可修改，请确认选择。'}}</view>
+      <view wx:for="{{ballotPlans}}" wx:key="id" class="card">
+        <navigator url="/pages/detail/detail?partyId={{party.id}}&planId={{item.id}}&from=poll">
+          <view class="title">{{item.title}}</view>
+          <view class="muted">{{item.route}}</view>
+          <view class="muted">预计 {{item.duration}} · 总计 ¥{{item.total}} · 人均约 ¥{{item.perPerson}}</view>
+          <view class="link">查看行程与费用 ›</view>
+        </navigator>
+        <view class="amount" wx:if="{{item.chosen}}">✓ 我的选择</view>
+        <button wx:elif="{{poll.canVote}}" class="primary" data-id="{{item.id}}" disabled="{{busy}}" bindtap="choose">{{poll.myChoice ? '改投此方案' : '投给此方案'}}</button>
+      </view>
+      <navigator wx:if="{{poll || history.length}}" class="secondary" open-type="redirect" url="/pages/result/result?partyId={{party.id}}">查看投票结果</navigator>
+    </block>
+    <view wx:else class="muted">加载中…</view>
+  </view>
+</scroll-view>
