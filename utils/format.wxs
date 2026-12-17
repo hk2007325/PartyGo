@@ -1,0 +1,14 @@
+// 只格式化展示，缓存、计算和分享校验仍使用原值。
+function money(value) {
+  if (value === null || value === undefined || value === '') return ''
+  var parts = ('' + value).split('.')
+  var tail = parts[1] || ''
+  while (tail.length && tail.slice(-1) === '0') tail = tail.slice(0, -1)
+  return parts[0] + (tail ? '.' + tail : '')
+}
+
+function route(value) {
+  return (value || '').split(' → ').join(' / ')
+}
+
+module.exports = { money: money, route: route }

@@ -1,0 +1,40 @@
+@import "../styles/theme.wxss";
+.tabs {
+  position: absolute;
+  pointer-events: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  background: var(--paper);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1rpx solid var(--line);
+}
+.tab {
+  flex: 1;
+  height: var(--tab-height);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--caption);
+  color: #747474;
+  transition: opacity var(--speed);
+}
+.icon { width: 48rpx; height: 48rpx; margin-bottom: 4rpx; }
+.current { color: var(--action); font-weight: 600; }
+.create {
+  width: 112rpx;
+  height: 76rpx;
+  border-radius: 28rpx;
+  background: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.current .create { background: var(--deep); }
+.plus { width: 60rpx; height: 60rpx; }
+.pressed { opacity: 0.65; }

@@ -1,0 +1,4 @@
+<block wx:if="{{party.date && !party.terminal && plans.length}}">
+  <button class="secondary" disabled="{{busy}}" bindtap="openShareSheet">分享到微信群</button>
+  <view class="caption share-note">{{finalPlan ? '分享最终行程' : poll ? '分享本轮投票方案' : checkedCount ? '分享已勾选的方案' : '分享全部候选方案'}} · 只读预览，群聊回复不会自动计票。</view>
+</block>

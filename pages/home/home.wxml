@@ -1,44 +1,57 @@
-<navigation-bar title="PartyGo" back="{{false}}" color="#172B35" background="#FFFFFF"></navigation-bar>
+<wxs module="fmt" src="../../utils/format.wxs"/>
+<navigation-bar brand="{{true}}" back="{{false}}"></navigation-bar>
 <scroll-view class="scroll" scroll-y type="list">
-  <view class="content">
+  <view class="tab-content">
     <view class="intro">
-      <view class="heading">这次聚会，去哪儿？</view>
-      <view class="muted">填好地点、时间和预算，比较最多三套行程，再投票选出喜欢的方案。</view>
-      <button class="primary" bindtap="start">发起聚会</button>
-      <navigator class="secondary" open-type="switchTab" url="/pages/mine/mine">我的聚会</navigator>
+      <image class="art" src="/assets/icons/explore.png" aria-hidden="true"/>
+      <view class="hero-title">这次聚会，去哪儿？</view>
+      <view class="subtitle">填好预算和人数，<view>剩下的交给PartyGo。</view></view>
+      <button class="primary start" bindtap="start">发起聚会<image src="/assets/icons/go.png" class="start-arrow" aria-hidden="true"/></button>
     </view>
-    <view wx:if="{{loading}}" class="muted">正在读取聚会…</view>
+    <view class="section">按场景发起</view>
+    <view class="scenes">
+      <view wx:for="{{scenes}}" wx:key="icon" class="scene" data-type="{{item.name}}" bindtap="start"
+        hover-class="pressed" hover-stay-time="160" aria-role="button" aria-label="{{item.name}}">
+        <view class="scene-disc"><image src="/assets/icons/{{item.icon}}.png" class="scene-icon" aria-hidden="true"/></view>
+        <view>{{item.name}}</view>
+      </view>
+    </view>
+    <view wx:if="{{loading}}" class="empty">正在读取聚会…</view>
     <view wx:elif="{{error}}" class="card">
       <view class="error">{{error}}</view>
       <button class="secondary" bindtap="reload">重新加载聚会</button>
     </view>
     <block wx:else>
-      <view wx:if="{{warning}}" class="card error">{{warning}}</view>
-      <view class="card">
-        <view class="title">正在投票 · {{voting.length}}</view>
-        <view wx:if="{{!voting.length}}" class="muted">目前没有进行中的投票</view>
-        <navigator wx:for="{{voting}}" wx:key="id" class="record" url="{{item.url}}">
-          <view class="record-title">{{item.title}}</view>
-          <view class="muted">{{item.time}}</view>
-          <view class="amount">{{item.role}} · 进入投票 ›</view>
+      <view wx:if="{{warning}}" class="error">{{warning}}</view>
+      <block wx:if="{{voting.length}}">
+        <view class="section">正在投票 <text class="amount">{{voting.length}}</text></view>
+        <navigator wx:for="{{voting}}" wx:key="id" class="card" url="{{item.url}}">
+          <view class="between record-head">
+            <view class="grow record-title">{{item.title}}</view>
+            <view class="badge voting">{{item.poll.voted ? '我已投票' : '投票中'}}</view>
+          </view>
+          <view class="between record-line"><view>已投 {{item.poll.total}} 人 / 预计 {{item.poll.expected}} 人</view><view class="amount">{{item.poll.progress}}%</view></view>
+          <view class="poll-track"><view class="poll-fill" style="width: {{item.poll.progress > 100 ? 100 : item.poll.progress}}%;"></view></view>
+          <view class="between record-actions">
+            <view class="grow caption">截止时间<view>{{item.poll.deadline}}</view></view>
+            <view class="compact">{{item.poll.voted ? '查看投票' : '参与投票'}}</view>
+          </view>
         </navigator>
+      </block>
+      <view class="between recent-head">
+        <view class="section">最近参与</view>
+        <navigator class="muted all" open-type="switchTab" url="/pages/mine/mine">查看更多</navigator>
       </view>
-      <view class="card">
-        <view class="title">最近参与</view>
-        <view wx:if="{{!recent.length}}" class="muted">投票后，最近参与的聚会会显示在这里。</view>
-        <navigator wx:for="{{recent}}" wx:key="id" class="record" url="{{item.url}}">
-          <view class="record-title">{{item.title}}</view>
-          <view class="muted">{{item.time}}</view>
-          <view class="amount">{{item.statusLabel}} · {{item.action}} ›</view>
-        </navigator>
-      </view>
+      <view wx:if="{{!recent.length}}" class="muted">投过票的聚会会出现在这里。</view>
+      <navigator wx:for="{{recent}}" wx:key="id" class="card" url="{{item.url}}">
+        <include src="../../components/record-info.wxml"/>
+        <view class="between record-actions">
+          <view class="caption">总预算 ¥{{fmt.money(item.totalBudget)}}</view>
+          <view class="amount">{{item.action}}</view>
+        </view>
+      </navigator>
     </block>
-    <view class="card">
-      <view class="title">按场景发起</view>
-      <view class="scenes">
-        <view wx:for="{{types}}" wx:key="*this" class="scene" data-type="{{item}}" bindtap="start" aria-role="button">{{item}}</view>
-      </view>
-    </view>
-    <view class="muted">本地体验版 · 方案为模拟数据，记录仅保存在本机。</view>
+    <view class="local-note">本地体验版 · 场地为演示数据，记录仅保存在本机。</view>
   </view>
 </scroll-view>
+<view class="tab-space" aria-hidden="true"></view>

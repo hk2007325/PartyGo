@@ -69,10 +69,10 @@ function percent(count, total) {
 }
 
 // 统计与改票共用同一条有效记录。若更新时间相同，以缓存中靠后的记录为准。
-function latestVotes(data, poll) {
+function latestVotes(votes, poll) {
   const byUser = new Map()
   const ids = new Set(poll.choices.map(c => c.id))
-  for (const v of data.votes) {
+  for (const v of votes) {
     if (v.pollId !== poll.id || v.partyId !== poll.partyId || v.status !== 'active' || !ids.has(v.planId)) continue
     if (typeof v.userId !== 'string' || !v.userId) continue
     const previous = byUser.get(v.userId)
@@ -81,8 +81,8 @@ function latestVotes(data, poll) {
   return byUser
 }
 
-function tally(data, poll, viewerId) {
-  const byUser = latestVotes(data, poll)
+function tally(votes, poll, viewerId) {
+  const byUser = latestVotes(votes, poll)
   const counts = new Map()
   for (const v of byUser.values()) counts.set(v.planId, (counts.get(v.planId) || 0) + 1)
   const total = byUser.size
@@ -115,8 +115,8 @@ function tally(data, poll, viewerId) {
 function pollView(data, party, viewerId) {
   const current = currentPoll(data, party)
   const history = data.polls.filter(p => p.partyId === party.id && p !== current)
-    .reverse().map(p => tally(data, p, viewerId))
-  return { poll: current ? tally(data, current, viewerId) : null, history }
+    .reverse().map(p => tally(data.votes, p, viewerId))
+  return { poll: current ? tally(data.votes, current, viewerId) : null, history }
 }
 
 function startPoll(id, { deadlineAt, allowChange, runoffOf } = {}) {
@@ -133,7 +133,7 @@ function startPoll(id, { deadlineAt, allowChange, runoffOf } = {}) {
       if (!previous || previous.id !== runoffOf || previous.status !== 'closed') {
         fail('STALE_POLL', '上一轮投票已变化，请重新查看')
       }
-      selected = tally(data, previous, party.ownerId).leaders
+      selected = tally(data.votes, previous, party.ownerId).leaders
       if (selected.length < 2) fail('NO_TIE', '只有最高票平票时才能发起加投')
     }
     const choices = candidates(data, id).filter(p => selected.includes(p.id)).map(plan => {
@@ -166,7 +166,7 @@ function castVote(id, pollId, planId) {
     checkCandidate(data, party, plan)
     // 身份由当前会话提供，不接受页面传来的投票人。改票更新原记录，重复提交同一选项幂等。
     const userId = currentUser(data).id
-    const existing = latestVotes(data, poll).get(userId)
+    const existing = latestVotes(data.votes, poll).get(userId)
     // 旧缓存可能已有重复票。成功提交时保留历史行，只让被统计的这一条继续生效。
     for (const vote of data.votes) {
       if (vote !== existing && vote.partyId === id && vote.pollId === pollId &&
@@ -224,6 +224,6 @@ function cancelParty(id) {
 }
 
 module.exports = {
-  findParty, ownedParty, visibleParty, candidates, pollView, cancelParty,
+  findParty, ownedParty, visibleParty, candidates, pollView, tally, cancelParty,
   startPoll, castVote, endPoll, confirmPlan
 }

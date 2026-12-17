@@ -1,0 +1,16 @@
+<view class="between record-head">
+  <view class="grow record-title">{{item.title}}</view>
+  <view class="badge {{item.status}}">{{item.statusLabel}}</view>
+</view>
+<view wx:if="{{item.invalid}}" class="error">{{item.description}}</view>
+<block wx:else>
+  <view class="row record-line">
+    <image class="record-icon" src="/assets/icons/calendar.png" aria-hidden="true"/>
+    <view class="grow">{{item.time || '时间待补充'}}</view>
+  </view>
+  <view class="row record-line">
+    <image class="record-icon" src="/assets/icons/pin.png" aria-hidden="true"/>
+    <view class="grow">{{item.location || '地点待补充'}}{{item.people ? ' · ' + item.people + ' 人' : ''}}<text wx:if="{{item.perPerson}}" class="amount"> · 人均约 ¥{{fmt.money(item.perPerson)}}</text></view>
+  </view>
+</block>
+<view wx:if="{{item.warning}}" class="error">{{item.warning}}</view>

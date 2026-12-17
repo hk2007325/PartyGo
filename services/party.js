@@ -1,7 +1,7 @@
 const storage = require('./storage')
-const { describePlan } = require('./plan-summary')
+const { describePlan, checkedTotals } = require('./plan-summary')
 const { createParty, createPlan, createActivity } = require('./models')
-const { generatePlans } = require('./generate-plans')
+const { generatePlans, replacementPlans } = require('./generate-plans')
 const { currentUser, identityView } = require('./identity')
 const { visibleParty, ownedParty, candidates, pollView } = require('./polls')
 const { transition, requireEditable, stateView } = require('./party-state')
@@ -106,6 +106,57 @@ async function regenerate(partyId) {
   })
 }
 
+function alternativesFor(party, plans, planId, activityId, steps) {
+  requireEditable(party)
+  if (party.status !== 'planning' || party.currentPollId || !party.generation) {
+    fail('POLL_STATE', '仅在生成方案后、发起投票前可以换项目')
+  }
+  const plan = plans.find(p => p.id === planId)
+  const index = steps.findIndex(step => step.id === activityId)
+  if (!plan || plan.partyId !== party.id || index < 0) fail('STALE', '行程已更新，请重新选择')
+  checkedTotals(party, plan, steps)
+  return replacementPlans(party, plan, steps, index, plans.filter(p => p.id !== planId))
+}
+
+function planAlternatives(overview, activityId) {
+  const { party, plans, plan, canEdit } = overview
+  if (!canEdit) fail('OWNER', '当前无法修改行程')
+  const index = plan.activities.findIndex(step => step.id === activityId)
+  return alternativesFor(party, plans, plan.id, activityId, plan.activities).map(next => {
+    const step = next.activities[index]
+    return {
+      id: step.venueId, name: step.venueName, type: step.type, address: step.venue,
+      minutes: step.durationMinutes, perPerson: yuan(Math.round(step.costCents / party.people)),
+      total: yuan(step.costCents), start: step.startTime, end: step.endTime,
+      planTotal: yuan(next.totalCents), planPerPerson: yuan(next.perPersonCents),
+      finish: next.endTime, travel: next.travelMinutes
+    }
+  })
+}
+
+function replaceActivity(partyId, planId, activityId, venueId, generation) {
+  return storage.update(data => {
+    const party = editableParty(data, partyId)
+    if (party.generation !== generation) fail('STALE', '方案已更新，请重新选择')
+    const plans = candidates(data, partyId)
+    const plan = plans.find(p => p.id === planId)
+    const steps = data.activities.filter(a => a.planId === planId).sort((a, b) => a.order - b.order)
+    const order = steps.findIndex(step => step.id === activityId)
+    // 只接受候选编号，提交时重新核对权限及全部约束，不信任页面传来的费用或时间。
+    const next = alternativesFor(party, plans, planId, activityId, steps)
+      .find(option => option.activities[order].venueId === venueId)
+    if (!next) fail('UNAVAILABLE', '这个项目不符合当前行程，请选择其他项目')
+    const { activities, ...fields } = next
+    const now = Date.now()
+    Object.assign(plan, fields, { updatedAt: now })
+    data.activities = data.activities.filter(a => a.planId !== planId)
+      .concat(activities.map(step => createActivity(planId, step)))
+    party.updatedAt = now
+    party.generation += 1
+    party.notice = '行程已手动调整。重新生成会按原聚会条件匹配。'
+  })
+}
+
 function summary(party) {
   const result = { ...party, budget: yuan(party.budgetCents) }
   if (party.date) {
@@ -157,4 +208,4 @@ async function getOverview(partyId) {
   }
 }
 
-module.exports = { saveParty, regenerate, loadForm, saveDraft, listMine, getOverview, toggleSelection }
+module.exports = { saveParty, regenerate, loadForm, saveDraft, listMine, getOverview, toggleSelection, planAlternatives, replaceActivity }

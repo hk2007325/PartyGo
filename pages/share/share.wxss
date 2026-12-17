@@ -1,0 +1,5 @@
+.share-head { margin-bottom: var(--gutter); }
+.stop { padding: 20rpx 0; line-height: 1.6; word-break: break-all; }
+.stop-price { font-size: var(--small); }
+.stop-time { color: var(--accent); font-weight: 600; }
+.transfer { background: var(--canvas); color: var(--soft); font-size: var(--small); padding: 12rpx 16rpx; border-radius: 16rpx; margin-bottom: var(--gap); }

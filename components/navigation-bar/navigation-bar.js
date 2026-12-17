@@ -1,3 +1,12 @@
+// 某些运行环境没有拆分后的系统接口，或在启动时暂时返回空值。
+function readInfo(name) {
+  try {
+    return typeof wx[name] === 'function' ? wx[name]() || {} : {}
+  } catch (error) {
+    return {}
+  }
+}
+
 Component({
   options: {
     multipleSlots: true // 在组件定义时的选项中启用多slot支持
@@ -6,6 +15,7 @@ Component({
    * 组件的属性列表
    */
   properties: {
+    brand: Boolean,
     extClass: {
       type: String,
       value: ''
@@ -59,16 +69,23 @@ Component({
   },
   lifetimes: {
     attached() {
-      const rect = wx.getMenuButtonBoundingClientRect()
-      const platform = (wx.getDeviceInfo() || wx.getSystemInfoSync()).platform
-      const isAndroid = platform === 'android'
-      const isDevtools = platform === 'devtools'
-      const { windowWidth, safeArea: { top = 0, bottom = 0 } = {} } = wx.getWindowInfo() || wx.getSystemInfoSync()
+      const rect = readInfo('getMenuButtonBoundingClientRect')
+      const device = readInfo('getDeviceInfo')
+      const win = readInfo('getWindowInfo')
+      const legacy = device.platform && win.windowWidth && (win.safeArea || win.statusBarHeight)
+        ? {} : readInfo('getSystemInfoSync')
+      const platform = device.platform || legacy.platform
+      const width = win.windowWidth || legacy.windowWidth
+      const area = win.safeArea || legacy.safeArea
+      const top = Math.max(0, ...[area && area.top, win.statusBarHeight, legacy.statusBarHeight].filter(Number.isFinite))
+      // 胶囊坐标无效时仍为左右两边预留等宽区域，避免整个标题被挤出屏幕。
+      const inset = Number.isFinite(width) && Number.isFinite(rect.left) && rect.left > width / 2 && rect.left < width
+        ? (width - rect.left) + 'px' : '192rpx'
       this.setData({
-        ios: !isAndroid,
-        innerPaddingRight: `padding-right: ${windowWidth - rect.left}px`,
-        leftWidth: `width: ${windowWidth - rect.left}px`,
-        safeAreaTop: isDevtools || isAndroid ? `height: calc(var(--height) + ${top}px); padding-top: ${top}px` : ``
+        ios: platform !== 'android',
+        innerPaddingRight: 'padding-right: ' + inset,
+        leftWidth: 'width: ' + inset,
+        safeAreaTop: top ? `height: calc(var(--height) + ${top}px); padding-top: ${top}px` : ''
       })
     },
   },
@@ -81,7 +98,7 @@ Component({
       let displayStyle = ''
       if (animated) {
         displayStyle = `opacity: ${show ? '1' : '0'
-          };transition:opacity 0.5s;`
+          };transition:opacity 0.18s;`
       } else {
         displayStyle = `display: ${show ? '' : 'none'}`
       }

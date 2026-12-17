@@ -39,7 +39,12 @@ async function changeUser(event) {
   }
 }
 
+function toggleDebug() {
+  this.setData({ debugOpen: !this.data.debugOpen })
+}
+
 const controls = {
+  toggleDebug,
   changeUser,
   setRule(event) {
     this.setData({ [event.currentTarget.dataset.field]: event.detail.value })
@@ -53,9 +58,13 @@ const controls = {
       })
     })
     if (!success) return
+    this.setData({ votingSetup: false })
     const target = {
-      url: '/pages/vote/vote?partyId=' + party.id,
-      fail: () => wx.showToast({ title: '已创建，请进入投票', icon: 'none' })
+      url: '/pages/vote/vote?partyId=' + party.id + '&invite=' + this.data.poll.id,
+      fail: () => {
+        wx.showToast({ title: '本机投票已创建', icon: 'none' })
+        this.openShareSheet()
+      }
     }
     if (runoffOf) wx.redirectTo(target)
     else wx.navigateTo(target)
@@ -73,4 +82,4 @@ const controls = {
   }
 }
 
-module.exports = { controls, defaults, changeUser }
+module.exports = { controls, defaults, changeUser, toggleDebug }

@@ -1,5 +1,5 @@
 const storage = require('./storage')
-const { currentUser, partyAccess } = require('./identity')
+const { currentUser, partyAccess, identityView } = require('./identity')
 const { ownedParty, findParty } = require('./polls')
 const { requireEditable, stateView, validParty } = require('./party-state')
 const { emptyForm, yuan } = require('../utils/party-form')
@@ -29,6 +29,7 @@ function formFromParty(party) {
 function validForm(form) {
   const initial = emptyForm()
   return !!form && Array.isArray(form.preferences) && form.preferences.every(v => typeof v === 'string') &&
+    Array.isArray(form.venueIds) && form.venueIds.every(id => typeof id === 'string') &&
     Array.isArray(form.region) && form.region.length === 3 && form.region.every(v => typeof v === 'string') &&
     Object.keys(initial).every(key => typeof initial[key] === typeof form[key])
 }
@@ -41,7 +42,9 @@ function personalDraft(data, key, userId) {
   if (source ? source.ownerId !== userId : key !== defaultKey('', userId) &&
       !(key.startsWith('copy_') && raw && raw.ownerId === userId)) return null
   if (raw && raw.ownerId && raw.ownerId !== userId) return null
-  const form = raw && raw.form ? raw.form : raw
+  const saved = raw && raw.form ? raw.form : raw
+  // v0.1.0 草稿没有选场地的字段，读取时兼容，不改写原始缓存。
+  const form = saved && { venueIds: [], ...saved }
   // 原聚会已锁定时，编辑草稿仍可用来新建，但不能写回原聚会。
   const editId = source && validParty(source) && stateView(source).editable ? source.id : ''
   return {
@@ -57,9 +60,7 @@ function checkDraft(data, key, userId) {
   return draft
 }
 
-async function loadForm(id = '', draftId = '') {
-  const data = await storage.read()
-  const userId = currentUser(data).id
+function formForUser(data, userId, id, draftId) {
   const key = draftId || defaultKey(id, userId)
   const party = id && ownedParty(data, id)
   if (party) requireEditable(party)
@@ -68,6 +69,22 @@ async function loadForm(id = '', draftId = '') {
     return { form: draft.form, restored: true, userId, editId: draft.editId, draftId: key }
   }
   return { form: party ? formFromParty(party) : emptyForm(), restored: false, userId, editId: id, draftId: '' }
+}
+
+async function loadForm(id = '', draftId = '', resumeUserId = '') {
+  // 身份与草稿共用同一次读取，返回常驻 tab 时不能沿用上一位用户的编辑入口。
+  const data = await storage.read()
+  const { userId, nickname, development } = identityView(data)
+  const resume = resumeUserId && resumeUserId === userId
+  if (resumeUserId && !resume) id = draftId = ''
+  let loaded
+  try {
+    loaded = formForUser(data, userId, id, draftId)
+  } catch (error) {
+    if (!resume || !['DRAFT_MISSING', 'ENDED', 'CANCELLED', 'LOCKED', 'POLL_OPEN'].includes(error.code)) throw error
+    loaded = formForUser(data, userId, '', '')
+  }
+  return { ...loaded, nickname, development }
 }
 
 function writableKey(data, id, actor, draftId) {

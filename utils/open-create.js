@@ -2,10 +2,12 @@
 let pending = null
 
 function openCreate(options = {}) {
+  if (pending) return
   pending = options
   wx.switchTab({
     url: '/pages/create/create',
     fail() {
+      if (pending !== options) return
       pending = null
       wx.showToast({ title: '无法打开创建页，请重试', icon: 'none' })
     }

@@ -6,7 +6,7 @@ function emptyForm() {
   return {
     title: '', type: '', region: ['广东省', '深圳市', '南山区'], meetingPoint: '',
     people: '', budgetType: 'total', budget: '', date: '', startTime: '', endTime: '',
-    preferences: ['不限'], environment: '不限', transport: '不限', requirements: ''
+    preferences: ['不限'], venueIds: [], environment: '不限', transport: '不限', requirements: ''
   }
 }
 
@@ -56,7 +56,8 @@ function localDate(now = new Date()) {
   return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
 }
 
-function validateForm(form, now = new Date()) {
+// 分步表单和最终提交复用同一组校验，切换步骤不修改表单。
+function validateBasic(form) {
   if (!form || typeof form.title !== 'string') fail('TITLE', '请填写聚会名称')
   const title = form.title.trim()
   if (!title) fail('TITLE', '请填写聚会名称')
@@ -70,7 +71,10 @@ function validateForm(form, now = new Date()) {
       !form.region.every(part => typeof part === 'string' && part.trim())) {
     fail('REGION', '请选择城市及行政区')
   }
-  const [province, city, district] = form.region
+  return title
+}
+
+function validateSchedule(form, now = new Date()) {
   const budget = calculateBudget(form.people, form.budgetType, form.budget)
   if (typeof form.date !== 'string') fail('DATE', '请选择有效日期')
   const [year, month, day] = form.date.split('-').map(Number)
@@ -82,7 +86,17 @@ function validateForm(form, now = new Date()) {
   if (form.date === localDate(now) && minutes(form.startTime) <= now.getHours() * 60 + now.getMinutes()) {
     fail('PAST', '今天的开始时间须晚于当前时间')
   }
+  return { budget, durationMinutes }
+}
+
+function validateForm(form, now = new Date()) {
+  const title = validateBasic(form)
+  const [province, city, district] = form.region
+  const { budget, durationMinutes } = validateSchedule(form, now)
   const preferences = form.preferences
+  const venueIds = form.venueIds === undefined ? [] : form.venueIds
+  if (!Array.isArray(venueIds) || !venueIds.every(id => typeof id === 'string' && id) ||
+      new Set(venueIds).size !== venueIds.length) fail('VENUES', '请选择有效的活动')
   if (!Array.isArray(preferences) || !preferences.length || new Set(preferences).size !== preferences.length ||
       !preferences.every(p => PREFERENCES.includes(p)) ||
       (preferences.includes('不限') && preferences.length > 1) ||
@@ -93,9 +107,9 @@ function validateForm(form, now = new Date()) {
     title, type: form.type, province, city, district, location: city + district,
     meetingPoint: form.meetingPoint.trim(), people: Number(form.people),
     budgetType: form.budgetType, ...budget, date: form.date, startTime: form.startTime,
-    endTime: form.endTime, durationMinutes, preferences: preferences.slice(),
+    endTime: form.endTime, durationMinutes, preferences: preferences.slice(), venueIds: venueIds.slice(),
     environment: form.environment, transport: form.transport, requirements: form.requirements.trim()
   }
 }
 
-module.exports = { emptyForm, yuan, calculateBudget, minutes, calculateDuration, durationLabel, localDate, validateForm }
+module.exports = { emptyForm, yuan, calculateBudget, minutes, calculateDuration, durationLabel, localDate, validateBasic, validateSchedule, validateForm }

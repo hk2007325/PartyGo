@@ -1,0 +1,37 @@
+/* 页面及隔离组件共用。切换中文字体只改 --font-cn 一行，无需下载字体。 */
+page, .pg-theme {
+  --brand: #FF5A00;
+  --deep: #E84E00;
+  --tint: #FFF3EB;
+  --canvas: #F7F8FA;
+  --paper: #FFFFFF;
+  --ink: #181818;
+  --soft: #666666;
+  --hint: #929292;
+  --line: #EEEEEE;
+  --danger: #E5484D;
+  /* 主要按钮用深色橙，保证白字对比度。 */
+  --action: #C94400;
+  --accent: #B94000;
+  --critical: #B73038;
+  /* 由设备按系统语言选择原生无衬线字体。 */
+  --font-cn: sans-serif;
+  --display: 44rpx;
+  --heading: 36rpx;
+  --title: 32rpx;
+  --body: 29rpx;
+  --small: 26rpx;
+  --caption: 24rpx;
+  --gap: 16rpx;
+  --pad: 24rpx;
+  --gutter: 32rpx;
+  --card: 28rpx;
+  --field: 18rpx;
+  --pill: 100rpx;
+  --button: 96rpx;
+  --tab-height: 112rpx;
+  --speed: 180ms;
+  font-family: var(--font-cn);
+  font-weight: 400;
+  color: var(--ink);
+}

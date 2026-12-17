@@ -2,7 +2,8 @@ const storage = require('./storage')
 const { identityView, partyAccess } = require('./identity')
 const { LABELS, stateView, validParty, matchesPoll, completeBallot } = require('./party-state')
 const { personalDraft } = require('./drafts')
-const { yuan } = require('../utils/party-form')
+const { tally } = require('./polls')
+const { yuan, calculateBudget } = require('../utils/party-form')
 
 const categories = [
   { key: 'created', label: '我发起的' },
@@ -12,6 +13,23 @@ const categories = [
 const statuses = [{ key: 'all', label: '全部状态' }].concat(
   Object.keys(LABELS).map(key => ({ key, label: LABELS[key] }))
 )
+
+// 草稿允许尚未填完。只展示能从有效输入算出的预算，不把空值当作零元。
+function draftInfo(form) {
+  if (!form) return {}
+  let budget = {}
+  try {
+    budget = calculateBudget(form.people, form.budgetType, form.budget)
+  } catch (error) {
+    if (error.code !== 'PEOPLE' && error.code !== 'BUDGET') throw error
+  }
+  return {
+    time: [form.date, [form.startTime, form.endTime].filter(Boolean).join(' - ')].filter(Boolean).join(' '),
+    location: form.region.slice(1).join(''), people: form.people,
+    perPerson: budget.perPersonCents ? yuan(budget.perPersonCents) : '',
+    totalBudget: budget.budgetCents ? yuan(budget.budgetCents) : ''
+  }
+}
 
 function draftRecord(draft) {
   const f = draft.valid ? draft.form : null
@@ -23,7 +41,7 @@ function draftRecord(draft) {
     status: 'draft', statusLabel: LABELS.draft, title, description, invalid: !f,
     role: draft.editId ? '修改已有聚会' : draft.source ? '原聚会已锁定，继续将另存为新聚会' :
       draft.key.startsWith('copy_') ? '历史副本' : '新建聚会',
-    updatedAt: draft.updatedAt
+    ...draftInfo(f), updatedAt: draft.updatedAt
   }
 }
 
@@ -50,6 +68,8 @@ function record(party, poll, viewer, votedAt, hasPlan, hasFinal) {
   }
   return {
     id: party.id, title: party.title, status: party.status, statusLabel: state.statusLabel,
+    location: party.location, people: party.people, totalBudget: yuan(party.budgetCents),
+    perPerson: yuan(Math.round(party.budgetCents / party.people)),
     role, mine, joined, time, description: [party.location, party.people + ' 人', '预算 ¥' + yuan(party.budgetCents)]
       .filter(Boolean).join(' · '),
     action, url, direct: !url.startsWith('/pages/plans/'), canCancel: mine && state.cancellable, canCopy: mine || joined,
@@ -64,6 +84,17 @@ async function readRecords() {
   const data = await storage.read()
   const viewer = identityView(data)
   const { polls, votes, visible } = partyAccess(data, viewer.userId)
+  // 列表只展示开放轮次。按轮次归集一次，避免每张卡片反复扫描所有选票和历史轮次。
+  const votesByPoll = new Map()
+  for (const poll of data.polls) {
+    if (poll.status === 'open') votesByPoll.set(poll.id, [])
+  }
+  if (votesByPoll.size) {
+    for (const vote of data.votes) {
+      const votes = votesByPoll.get(vote.pollId)
+      if (votes) votes.push(vote)
+    }
+  }
   const planIds = new Map()
   const items = []
   let skipped = 0
@@ -83,6 +114,11 @@ async function readRecords() {
     const votedAt = votes.get(party.id)
     if (!visible(party)) continue
     const item = record(party, poll, viewer, votedAt, ids.size > 0, ids.has(party.selectedPlanId))
+    // 首页和投票详情使用同一份去重、改票后的统计，不写入聚会模型。
+    if (item.status === 'voting') {
+      const { total, expected, progress, deadline, myChoice } = tally(votesByPoll.get(poll.id), poll, viewer.userId)
+      item.poll = { total, expected, progress, deadline, voted: !!myChoice }
+    }
     items.push(item)
     if (item.refreshAt && (!refreshAt || item.refreshAt < refreshAt)) refreshAt = item.refreshAt
   }

@@ -1,13 +1,13 @@
 const { categories, statuses, readRecords, filterRecords } = require('../../services/records')
 const { removeDraft, copyParty } = require('../../services/drafts')
 const { cancelParty } = require('../../services/polls')
-const { changeUser } = require('../../utils/poll-controls')
+const { changeUser, toggleDebug } = require('../../utils/poll-controls')
 const { openCreate } = require('../../utils/open-create')
 const { recordPage } = require('../../utils/refresh')
 const { messageOf } = require('../../utils/errors')
 
 Page({
-  changeUser,
+  changeUser, toggleDebug,
   data: {
     categories, statuses, category: 'all', statusIndex: 0, parties: [],
     loading: true, busy: false, error: '', warning: ''
@@ -20,7 +20,7 @@ Page({
   }),
 
   filter(category = this.data.category, statusIndex = this.data.statusIndex) {
-    const parties = filterRecords(this.items, category, statuses[statusIndex].key)
+    const parties = filterRecords(this.items || [], category, statuses[statusIndex].key)
     this.setData({ category, statusIndex, parties })
   },
   chooseCategory(event) {
@@ -56,6 +56,20 @@ Page({
     const id = event.currentTarget.dataset.id
     return this.perform(() => copyParty(id), draftId => openCreate({ draftId }))
   },
+  more(event) {
+    const item = this.items.find(row => row.id === event.currentTarget.dataset.id)
+    if (!item || this.data.busy) return
+    const actions = []
+    if (item.direct) actions.push(['聚会记录', () => wx.navigateTo({ url: '/pages/plans/plans?partyId=' + item.id })])
+    if (item.canCopy) actions.push(['复制新建', () => this.copy(event)])
+    if (item.draftKey || item.canCancel) {
+      actions.push([item.draftKey ? '删除草稿' : '取消聚会', () => this.confirmRemoval(event)])
+    }
+    if (actions.length) wx.showActionSheet({
+      itemList: actions.map(action => action[0]),
+      success: ({ tapIndex }) => actions[tapIndex][1]()
+    })
+  },
   confirmRemoval(event) {
     const item = this.items.find(row => row.id === event.currentTarget.dataset.id)
     if (!item || this.data.busy || (!item.draftKey && !item.canCancel)) return
@@ -66,7 +80,7 @@ Page({
         '将停止投票并保留历史记录。取消后无法恢复。'),
       confirmText: draft ? '删除草稿' : '取消聚会',
       cancelText: '保留',
-      confirmColor: '#ad3020',
+      confirmColor: '#E5484D',
       success: res => {
         if (!res.confirm) return
         this.perform(() => draft ? removeDraft(item.draftKey, item.updatedAt) : cancelParty(item.id),

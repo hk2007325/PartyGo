@@ -1,25 +1,29 @@
-<navigation-bar title="聚会投票" back="{{true}}" color="#172B35" background="#FFFFFF"></navigation-bar>
+<wxs module="fmt" src="../../utils/format.wxs"/>
+<navigation-bar title="聚会投票" back="{{true}}"></navigation-bar>
 <scroll-view class="scroll" scroll-y type="list">
   <view class="content">
     <block wx:if="{{error}}">
       <include src="../../components/load-error.wxml"/>
     </block>
     <block wx:elif="{{party}}">
-      <include src="../../components/user-switch.wxml"/>
       <include src="../../components/poll-summary.wxml"/>
-      <view class="rule" wx:if="{{poll.open}}">每轮每人一票。{{poll.allowChange ? '改投其他方案会替换原票。' : '提交后不可修改，请确认选择。'}}</view>
-      <view wx:for="{{ballotPlans}}" wx:key="id" class="card">
+      <include src="../../components/share-action.wxml"/>
+      <view class="rule" wx:if="{{poll.open}}">点下方“投给此方案”即可投票，每人一票。{{poll.allowChange ? '改投会替换原票。' : '投出后不可修改。'}}{{viewer.development ? '可在下方开发调试区切换模拟用户。' : ''}}</view>
+      <view wx:for="{{ballotPlans}}" wx:key="id" class="card candidate {{item.final ? 'winner' : item.chosen ? 'outlined' : ''}}">
         <navigator url="/pages/detail/detail?partyId={{party.id}}&planId={{item.id}}&from=poll">
           <view class="title">{{item.title}}</view>
-          <view class="muted">{{item.route}}</view>
-          <view class="muted">预计 {{item.duration}} · 总计 ¥{{item.total}} · 人均约 ¥{{item.perPerson}}</view>
-          <view class="link">查看行程与费用 ›</view>
+          <view class="route">{{fmt.route(item.route)}}</view>
+          <view class="price"><text class="money">¥{{fmt.money(item.perPerson)}}</text><text class="muted"> / 人 · 总计 ¥{{fmt.money(item.total)}}</text></view>
+          <view class="muted">预计 {{item.duration}} · 转场 {{item.travelMinutes}} 分钟</view>
+          <view class="link">查看行程与费用</view>
         </navigator>
-        <view class="amount" wx:if="{{item.chosen}}">✓ 我的选择</view>
+        <view class="my-vote row" wx:if="{{item.chosen}}"><image class="check-icon" src="/assets/icons/check.png" aria-hidden="true"/>我的选择</view>
         <button wx:elif="{{poll.canVote}}" class="primary" data-id="{{item.id}}" disabled="{{busy}}" bindtap="choose">{{poll.myChoice ? '改投此方案' : '投给此方案'}}</button>
       </view>
       <navigator wx:if="{{poll || history.length}}" class="secondary" open-type="redirect" url="/pages/result/result?partyId={{party.id}}">查看投票结果</navigator>
+      <include src="../../components/user-switch.wxml"/>
     </block>
-    <view wx:else class="muted">加载中…</view>
+    <view wx:else class="empty">加载中…</view>
   </view>
 </scroll-view>
+<include src="../../components/share-sheet.wxml"/>

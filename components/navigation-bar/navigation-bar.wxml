@@ -1,8 +1,12 @@
-<view class="weui-navigation-bar {{extClass}}">
-  <view class="weui-navigation-bar__inner {{ios ? 'ios' : 'android'}}" style="color: {{color}}; background: {{background}}; {{displayStyle}}; {{innerPaddingRight}}; {{safeAreaTop}};">
+<view class="pg-theme weui-navigation-bar {{extClass}}">
+  <view class="weui-navigation-bar__inner {{ios ? 'ios' : 'android'}}" style="{{color ? 'color:' + color + ';' : ''}}{{background ? 'background:' + background + ';' : ''}} {{displayStyle}}; {{innerPaddingRight}}; {{safeAreaTop}};">
 
     <!-- 左侧按钮 -->
-    <view class='weui-navigation-bar__left' style="{{leftWidth}};">
+    <view wx:if="{{brand}}" class="wordmark" aria-label="PartyGo">
+      <image class="brand-icon" src="/assets/icons/partygo.png" mode="aspectFit" aria-hidden="true"/>
+      <text class="brand-name">Party</text><text class="brand-name brand-tail">Go</text>
+    </view>
+    <view wx:else class='weui-navigation-bar__left' style="{{leftWidth}};">
       <block wx:if="{{back || homeButton}}">
         <!-- 返回上一页 -->
         <block wx:if="{{back}}">
@@ -11,11 +15,11 @@
               bindtap="back"
               class="weui-navigation-bar__btn_goback_wrapper"
               hover-class="weui-active"
-              hover-stay-time="100"
+              hover-stay-time="160"
               aria-role="button"
               aria-label="返回"
             >
-              <view class="weui-navigation-bar__button weui-navigation-bar__btn_goback"></view>
+              <image class="nav-icon" src="/assets/icons/back.png" aria-hidden="true"/>
             </view>
           </view>
         </block>
@@ -29,7 +33,7 @@
               aria-role="button"
               aria-label="首页"
             >
-              <view class="weui-navigation-bar__button weui-navigation-bar__btn_home"></view>
+              <image class="nav-icon" src="/assets/icons/home.png" aria-hidden="true"/>
             </view>
           </view>
         </block>
@@ -40,7 +44,7 @@
     </view>
 
     <!-- 标题 -->
-    <view class='weui-navigation-bar__center'>
+    <view wx:if="{{!brand}}" class='weui-navigation-bar__center'>
       <view wx:if="{{loading}}" class="weui-navigation-bar__loading" aria-role="alert">
         <view
           class="weui-loading"
@@ -55,7 +59,7 @@
         <slot name="center"></slot>
       </block>
     </view>
-    
+
     <!-- 右侧留空 -->
     <view class='weui-navigation-bar__right'>
       <slot name="right"></slot>

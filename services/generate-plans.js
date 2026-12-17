@@ -19,13 +19,19 @@ function clock(value) {
 }
 
 // 按类别组合分组，每组只留各方向的最佳路线及换一批时的备选，不缓存整个搜索树。
-function ranker(party, duration, previousKeys) {
+function ranker(party, duration, previousKeys, byVenue = false) {
+  const manual = byVenue || !!(party.venueIds && party.venueIds.length)
   const groups = new Map()
   const recent = new Set(previousKeys)
-  function offer(path, total, travel, wait, meters, meal) {
+  // 同一路线会因交通方式和等候产生多个变体。只复用本次搜索中与时间、价格无关的部分。
+  // 按站点顺序缓存，保留偏好和理由的展示顺序。限制条数，避免保留整个搜索树。
+  const routes = new Map()
+  function routeInfo(path) {
+    let route = path[0].venue.id
+    for (let i = 1; i < path.length; i++) route += '>' + path[i].venue.id
+    if (routes.has(route)) return routes.get(route)
     const venues = path.map(step => step.venue)
     const types = venues.map(v => v.type).sort()
-    const group = types.join('|')
     const ids = venues.map(v => v.id).sort()
     const key = ids.join('|')
     const matches = new Set()
@@ -36,28 +42,39 @@ function ranker(party, duration, previousKeys) {
       if (v.tags.includes(party.type)) scene = true
       for (const tag of v.matches) matches.add(tag)
     }
+    const info = {
+      ids, types, key, group: manual ? key : types.join('|'), repeat: recent.has(key),
+      matches: Array.from(matches), scene, fill: play / duration,
+      social: types.filter(t => SOCIAL.includes(t)).length,
+      relaxed: types.some(t => RELAXED.includes(t)),
+      direct: venues.length === 3 ? distanceMeters(venues[0], venues[2]) : null
+    }
+    if (routes.size >= 256) routes.clear()
+    routes.set(route, info)
+    return info
+  }
+
+  function offer(path, total, travel, wait, meters, meal) {
+    const { ids, types, key, group, repeat, matches, scene, fill, social, relaxed, direct } = routeInfo(path)
     // 偏好按命中的不同标签计分。总路程、回折、等候都扣分，避免绕远堆项目。
-    const direct = venues.length === 3 ? distanceMeters(venues[0], venues[2]) : meters
-    const base = matches.size * 75 + (meal ? 85 : 0) + (scene ? 9 : 0) -
+    const base = matches.length * 75 + (meal ? 85 : 0) + (scene ? 9 : 0) -
       travel * 0.65 - wait * 0.3 - Math.max(0, wait - 45) * 0.55 -
-      meters / 400 - Math.max(0, meters - direct) / 220
-    const fill = play / duration
+      meters / 400 - Math.max(0, meters - (direct === null ? meters : direct)) / 220
     const spend = total / Math.max(1, party.budgetCents)
     const scores = [
       base + fill * 38 + Math.min(2, path.length) * 18 - spend * 78 - total / party.people / 250,
-      base + fill * 40 + path.length * 23 + types.filter(t => SOCIAL.includes(t)).length * 23,
-      base + fill * 48 + (types.some(t => RELAXED.includes(t)) ? 70 : 0) -
+      base + fill * 40 + path.length * 23 + social * 23,
+      base + fill * 48 + (relaxed ? 70 : 0) -
         travel * 0.7 - (path.length === 3 ? 40 : 0)
     ]
     if (!groups.has(group)) groups.set(group, [])
     const best = groups.get(group)
-    const repeat = recent.has(key)
     for (let style = 0; style < 3; style++) {
       const slot = style * 2 + Number(repeat)
       if (best[slot] && best[slot].score >= scores[style]) continue
       best[slot] = {
         group, ids, types, key, path: path.slice(), total, travel, meal,
-        matches: Array.from(matches), scene, score: scores[style], repeat
+        matches, scene, score: scores[style], repeat
       }
     }
   }
@@ -68,7 +85,7 @@ function ranker(party, duration, previousKeys) {
       let winner = null
       let highest = -Infinity
       for (const [group, best] of groups) {
-        // 换顺序或只换同类店不算同一批里的新方向。
+        // 同一批始终不重复相同的场地集合。
         if (selected.some(s => s.group === group)) continue
         for (const option of best.slice(style * 2, style * 2 + 2)) {
           if (!option) continue
@@ -103,7 +120,11 @@ function ranker(party, duration, previousKeys) {
     }
     return selected
   }
-  return { offer, select }
+  // 单站替换不使用换批降权，每个不同场地保留原方案方向下评分最高的完整行程。
+  function alternatives(style) {
+    return Array.from(groups.values(), best => best[style * 2])
+  }
+  return { offer, select, alternatives }
 }
 
 function buildPlan(option, style, party, start, end) {
@@ -144,21 +165,33 @@ function generatePlans(party, { previousKeys = [], venues = catalog } = {}) {
   const duration = calculateDuration(party.startTime, party.endTime)
   const start = minutes(party.startTime)
   const end = minutes(party.endTime)
+  const chosen = party.venueIds || []
+  if (!Array.isArray(chosen)) fail('VENUES', '请重新选择具体活动')
+  if (chosen.length) venues = venues.filter(v => chosen.includes(v.id))
   const filtered = filterVenues(venues, party, start, end)
+  if (chosen.length && (filtered.reason || filtered.venues.length !== chosen.length)) {
+    fail('VENUES', '所选场地已不符合聚会条件，请返回重新挑选活动')
+  }
   if (filtered.reason) return { plans: [], notice: filtered.reason }
   const ranking = ranker(party, duration, previousKeys)
   const mealTime = enumerate(filtered.venues, party, start, end, ranking.offer)
   const selected = ranking.select()
   const plans = selected.map((option, style) => buildPlan(option, style, party, start, end))
   const notices = []
-  if (plans.length < 3) {
+  if (chosen.length) {
+    const skipped = venues.filter(v => !selected.some(s => s.ids.includes(v.id)))
+    if (skipped.length) notices.push('本批没有安排' + skipped.map(v => v.name).join('、') + '，可重新生成或减少候选活动。')
+    if (plans.length < 3) notices.push('按已选活动可生成 ' + plans.length + ' 套方案。想要更多选择，可以返回多挑几个场地。')
+  } else if (plans.length < 3) {
     notices.push('当前时段、人数和预算下只有 ' + filtered.venues.length + ' 个可用场地，计入转场后仅有 ' +
       plans.length + ' 种不同类别组合。可延长时段、提高预算或放宽环境限制。')
   }
   if (mealTime && !selected.some(s => s.meal)) notices.push('饭点未排入用餐，请另留用餐时间。')
   const preferences = party.preferences.filter(p => p !== '不限')
   const missed = preferences.filter(p => !selected.some(s => s.matches.includes(p)))
-  if (missed.length) {
+  if (missed.length && chosen.length) {
+    notices.push('本批按手选活动生成，未覆盖偏好中的' + missed.join('、') + '。')
+  } else if (missed.length) {
     // 偏好允许回退。用与推荐相同的筛选条件说明原因，避免把人数限制误报成预算不足。
     if (missed.length === preferences.length) notices.push('没有匹配所选偏好的方案，以下仅为其他活动备选。')
     const reasons = new Map()
@@ -174,4 +207,27 @@ function generatePlans(party, { previousKeys = [], venues = catalog } = {}) {
   return { plans, notice: notices.join(' ') }
 }
 
-module.exports = { generatePlans }
+function replacementPlans(party, plan, steps, index, otherPlans) {
+  const style = STYLES.findIndex(([title]) => title === plan.title)
+  if (style < 0 || !steps[index] || steps.length > 3) fail('INVALID_PLAN', '请先重新生成方案')
+  const start = minutes(party.startTime)
+  const end = minutes(party.endTime)
+  // 手动更换只作用于当前行程，原创建表单和其他方案保持不变。
+  const { venues } = filterVenues(catalog, party, start, end)
+  if (!venues) return []
+  const route = steps.map((step, i) => i === index ? null : step.venueId)
+  const excluded = new Set(otherPlans.map(p => p.combinationKey))
+  const ranking = ranker(party, end - start, [], true)
+  enumerate(venues, party, start, end, (path, ...metrics) => {
+    if (path.length !== route.length || path[index].venue.id === steps[index].venueId) return
+    ranking.offer(path, ...metrics)
+  }, route)
+
+  const sameType = option => option.path[index].venue.type === steps[index].type
+  return ranking.alternatives(style)
+    .filter(option => !excluded.has(option.key))
+    .sort((a, b) => Number(sameType(b)) - Number(sameType(a)) || b.score - a.score)
+    .map(option => buildPlan(option, style, party, start, end))
+}
+
+module.exports = { generatePlans, replacementPlans }

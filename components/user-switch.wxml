@@ -1,7 +1,13 @@
-<view class="local-note">本机模拟 · 暂未接入微信群分享和跨设备同步</view>
-<picker wx:if="{{viewer.development}}" range="{{viewer.users}}" range-key="label" value="{{viewer.index}}" disabled="{{busy}}" bindchange="changeUser">
-  <view class="identity-bar">
-    <view>{{viewer.nickname}}{{viewer.isOwner ? ' · 发起人' : ''}}</view>
-    <view class="amount">切换模拟用户 ›</view>
+<view class="local-note">本机模拟投票 · 群分享仅供查看，暂不支持跨设备计票。</view>
+<block wx:if="{{viewer.development}}">
+  <view class="row debug-toggle" aria-role="button" bindtap="toggleDebug" hover-class="pressed">
+    <text>{{debugOpen ? '收起开发调试' : '开发调试'}}</text>
+    <image class="arrow" src="/assets/icons/down.png" aria-hidden="true"/>
   </view>
-</picker>
+  <picker wx:if="{{debugOpen}}" range="{{viewer.users}}" range-key="label" value="{{viewer.index}}" disabled="{{busy}}" bindchange="changeUser">
+    <view class="identity-bar">
+      <view>{{viewer.nickname}}{{viewer.isOwner ? ' · 发起人' : ''}}</view>
+      <view class="amount">切换模拟用户</view>
+    </view>
+  </picker>
+</block>

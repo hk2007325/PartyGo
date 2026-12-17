@@ -1,0 +1,23 @@
+<view class="picker-trigger row" aria-role="button" hover-class="pressed"
+  aria-label="{{(choiceMenu.id === item.id ? '收起候选' : '换项目') + '，' + (item.venueName || item.name)}}"
+  bindtap="toggleAlternatives" data-id="{{item.id}}">
+  <text>{{choiceMenu.id === item.id ? '收起选择' : '换项目'}}</text>
+  <image src="/assets/icons/down.png" class="arrow {{choiceMenu.id === item.id ? 'arrow-up' : ''}}" aria-hidden="true"/>
+</view>
+<view wx:if="{{choiceMenu.id === item.id}}" class="choice-list">
+  <block wx:if="{{choiceMenu.count}}">
+    <view class="between">
+      <view class="caption">可选 {{choiceMenu.count}} 项 · 同类优先</view>
+      <view wx:if="{{choiceMenu.count > 3}}" class="choice-next" aria-role="button" hover-class="pressed" bindtap="nextAlternatives">换一组</view>
+    </view>
+    <view wx:for="{{choiceMenu.items}}" wx:for-item="option" wx:key="id" class="choice-option"
+      aria-role="button" hover-class="pressed" bindtap="chooseAlternative" data-id="{{option.id}}">
+      <view class="choice-name">{{option.type}} · {{option.name}}</view>
+      <view class="caption">{{option.address}}</view>
+      <view class="caption">{{option.start ? option.start + ' - ' + option.end + ' · ' : ''}}{{option.minutes}} 分钟 · 人均约 ¥{{fmt.money(option.perPerson)}}</view>
+      <view class="amount choice-total" wx:if="{{option.planTotal}}">换后全程 ¥{{fmt.money(option.planTotal)}} · {{option.finish}} 结束</view>
+      <view class="amount choice-total" wx:else>项目合计 ¥{{fmt.money(option.total)}}</view>
+    </view>
+  </block>
+  <view wx:else class="muted">没有符合条件的其他项目，可尝试放宽时段、预算或活动环境。</view>
+</view>

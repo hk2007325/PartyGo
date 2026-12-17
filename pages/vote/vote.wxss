@@ -1,1 +1,10 @@
-.rule { line-height: 1.6; color: #516276; margin-bottom: 28rpx; }
+.rule { line-height: 1.6; color: var(--soft); margin-bottom: var(--pad); font-size: 28rpx; }
+.my-vote {
+  justify-content: center;
+  margin-top: 16rpx;
+  border-radius: 24rpx;
+  background: var(--action);
+  color: var(--paper);
+  min-height: 88rpx;
+  font-weight: 600;
+}

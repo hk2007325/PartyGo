@@ -1,15 +1,17 @@
+<wxs module="fmt" src="../../utils/format.wxs"/>
 <import src="../../components/plan-actions.wxml"/>
-<navigation-bar title="方案详情" back="{{true}}" color="#172B35" background="#FFFFFF"></navigation-bar>
+<navigation-bar title="方案详情" back="{{true}}"></navigation-bar>
 <scroll-view class="scroll" scroll-y type="list">
   <view class="content">
     <block wx:if="{{error}}">
       <include src="../../components/load-error.wxml"/>
     </block>
     <block wx:elif="{{party}}">
+      <view wx:if="{{plan.final}}" class="final-tag">最终方案已锁定</view>
       <view class="heading">{{plan.title}}</view>
       <view class="muted">{{party.title}} · {{party.statusLabel}} · {{party.people}} 人 · {{party.date}}</view>
       <view class="reason" wx:if="{{plan.feature}}">{{plan.feature}}。{{plan.reason}}</view>
-      <view class="summary">人均约 ¥{{plan.perPerson}} · 总计 ¥{{plan.total}}</view>
+      <view class="price"><text class="money">¥{{fmt.money(plan.perPerson)}}</text><text class="muted"> / 人 · 总计 ¥{{fmt.money(plan.total)}}</text></view>
       <view class="muted">演示场地与报价，仅包含场地间交通，出发和返程另计。</view>
       <view class="card itinerary">
         <view class="title">行程时间轴 · {{plan.duration}}</view>
@@ -17,18 +19,21 @@
         <view class="timeline">
           <view wx:for="{{plan.activities}}" wx:key="id" class="step">
             <view class="marker">{{item.order}}</view>
-            <view wx:if="{{item.waitMinutes}}" class="wait">{{item.arrivalTime}}–{{item.startTime}} · 等候 {{item.waitMinutes}} 分钟</view>
-            <view class="amount" wx:if="{{item.startTime}}">{{item.startTime}}–{{item.endTime}} · {{item.durationMinutes}} 分钟</view>
+            <view wx:if="{{item.waitMinutes}}" class="wait">{{item.arrivalTime}} - {{item.startTime}} · 等候 {{item.waitMinutes}} 分钟</view>
+            <view class="amount" wx:if="{{item.startTime}}">{{item.startTime}} - {{item.endTime}} · {{item.durationMinutes}} 分钟</view>
             <view wx:else class="amount">{{item.durationMinutes}} 分钟 · 旧版未记录起止时间</view>
             <view class="activity">{{item.activityName}}</view>
             <view>场地：{{item.venueName}}</view>
             <view class="muted" wx:if="{{item.address}}">{{item.address}}</view>
-            <view wx:if="{{item.opens}}" class="muted">营业 {{item.opens}}–{{item.closes}}</view>
-            <view class="charge">人均约 ¥{{item.perPerson}} · {{item.pricing === '包场' ? '包场合计' : '合计'}} ¥{{item.cost}}</view>
+            <view wx:if="{{item.opens}}" class="muted">营业 {{item.opens}} - {{item.closes}}</view>
+            <view class="charge">人均约 ¥{{fmt.money(item.perPerson)}} · {{item.pricing === '包场' ? '包场合计' : '合计'}} ¥{{fmt.money(item.cost)}}</view>
+            <block wx:if="{{canEdit && party.generation && party.status === 'planning' && !poll}}">
+              <include src="../../components/activity-picker.wxml"/>
+            </block>
             <view wx:if="{{item.outgoing}}" class="transfer">
-              <view>{{item.outgoing.startTime}}–{{item.outgoing.endTime}} · {{item.outgoing.mode}} {{item.outgoing.durationMinutes}} 分钟</view>
-              <view>前往{{item.outgoing.to}}</view>
-              <view>约 {{item.outgoing.meters}} 米 · 全员 ¥{{item.outgoing.cost}}</view>
+              <view>{{item.outgoing.startTime}} - {{item.outgoing.endTime}} · {{item.outgoing.mode}} {{item.outgoing.durationMinutes}} 分钟</view>
+              <view class="row"><image class="transfer-icon" src="/assets/icons/route.png" aria-hidden="true"/><view class="grow">前往{{item.outgoing.to}}</view></view>
+              <view>约 {{item.outgoing.meters}} 米 · 全员 ¥{{fmt.money(item.outgoing.cost)}}</view>
             </view>
           </view>
           <view class="finish" wx:if="{{plan.endTime}}">
@@ -40,18 +45,21 @@
       </view>
       <view class="card">
         <view class="title">费用明细</view>
-        <view class="muted">全员预算 ¥{{party.budget}} · {{party.people}} 人</view>
+        <view class="muted">全员预算 ¥{{fmt.money(party.budget)}} · {{party.people}} 人</view>
         <view class="cost-row" wx:for="{{plan.costs}}" wx:key="label">
-          <view>{{item.label}}</view><view>¥{{item.value}}</view>
+          <view>{{item.label}}</view><view>¥{{fmt.money(item.value)}}</view>
         </view>
-        <view class="cost-row subtotal"><view>预计总费用</view><view>¥{{plan.total}}</view></view>
-        <view class="cost-row"><view>人均约</view><view>¥{{plan.perPerson}}</view></view>
-        <view class="cost-row amount"><view>剩余预算</view><view>¥{{plan.remaining}}</view></view>
+        <view class="cost-row subtotal"><view>预计总费用</view><view>¥{{fmt.money(plan.total)}}</view></view>
+        <view class="cost-row"><view>人均约</view><view>¥{{fmt.money(plan.perPerson)}}</view></view>
+        <view class="cost-row amount"><view>剩余预算</view><view>¥{{fmt.money(plan.remaining)}}</view></view>
       </view>
       <template is="planActions" data="{{plan: plan, busy: busy, canEdit: canEdit, multiple: plans.length > 1}}"/>
-      <view class="muted tip" wx:if="{{canEdit && plans.length > 1}}">返回推荐页可对比方案或发起投票。</view>
+      <button wx:if="{{canEdit && checkedCount >= 2 && party.date}}" class="primary" disabled="{{busy}}" bindtap="shareSelection">分享已选 {{checkedCount}} 套到微信群</button>
+      <button wx:if="{{party.date && !party.terminal}}" class="secondary" disabled="{{busy}}" bindtap="openShareSheet">分享这套行程到微信群</button>
+      <view class="muted tip" wx:if="{{canEdit && plans.length > 1}}">勾选两套即可发到群里。返回推荐页可对比或发起本机投票。</view>
       <navigator wx:if="{{poll.open && plan.inBallot && !queryFromVote}}" class="primary" url="/pages/vote/vote?partyId={{party.id}}">进入投票</navigator>
     </block>
-    <view wx:else class="muted">加载中…</view>
+    <view wx:else class="empty">加载中…</view>
   </view>
 </scroll-view>
+<include src="../../components/share-sheet.wxml"/>

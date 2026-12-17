@@ -1,35 +1,35 @@
-.summary { font-size: 34rpx; font-weight: 600; margin: 18rpx 0; color: #006958; }
-.itinerary { margin-top: 28rpx; }
-.reason { margin: 20rpx 0; line-height: 1.6; }
-.timeline { margin: 36rpx 0 0 20rpx; }
-.step, .finish { position: relative; padding-left: 40rpx; }
-.step { padding-bottom: 36rpx; border-left: 4rpx solid #b9e1d7; line-height: 1.55; }
+.itinerary { margin-top: 32rpx; }
+.reason { margin: var(--gap) 0; line-height: 1.6; word-break: break-all; }
+.timeline { margin: 40rpx 0 0 20rpx; }
+.step, .finish { position: relative; padding-left: 44rpx; }
+.step { padding-bottom: 40rpx; border-left: 4rpx solid #FFD3BA; line-height: 1.55; }
 .marker, .end-dot {
   position: absolute;
   top: 0;
-  left: -23rpx;
-  width: 42rpx;
-  height: 42rpx;
-  border-radius: 21rpx;
+  left: -24rpx;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 24rpx;
   text-align: center;
-  line-height: 42rpx;
-  color: white;
-  background: #006958;
-  font-size: 25rpx;
+  line-height: 44rpx;
+  color: var(--paper);
+  background: var(--action);
+  font-size: var(--caption);
 }
-.end-dot { width: 20rpx; height: 20rpx; top: 12rpx; left: -8rpx; }
-.wait { color: #77571d; font-size: 26rpx; margin-bottom: 12rpx; }
+.end-dot { width: 20rpx; height: 20rpx; top: 10rpx; left: -8rpx; background: var(--brand); }
+.wait { color: var(--soft); font-size: var(--small); margin-bottom: 12rpx; }
 .activity { font-size: 34rpx; margin: 8rpx 0; font-weight: 600; }
 .charge { margin-top: 12rpx; font-size: 28rpx; }
 .transfer {
-  background: #edf6f3;
-  color: #00584b;
-  font-size: 26rpx;
+  background: var(--canvas);
+  color: var(--soft);
+  font-size: var(--small);
   padding: 20rpx;
   margin-top: 24rpx;
-  border-radius: 12rpx;
+  border-radius: var(--field);
   line-height: 1.6;
 }
-.cost-row { display: flex; flex-direction: row; justify-content: space-between; padding-top: 20rpx; }
-.subtotal { border-top: 1rpx solid #dce7e4; margin-top: 22rpx; font-weight: 600; }
-.tip { margin-top: 24rpx; text-align: center; }
+.transfer-icon { width: 32rpx; height: 32rpx; margin-right: 8rpx; }
+.cost-row { display: flex; flex-direction: row; justify-content: space-between; padding-top: 20rpx; flex-wrap: wrap; }
+.subtotal { border-top: 1rpx solid var(--line); margin-top: 24rpx; font-weight: 600; }
+.tip { margin-top: var(--pad); text-align: center; }

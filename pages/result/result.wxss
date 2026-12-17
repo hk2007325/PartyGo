@@ -1,9 +1,10 @@
 .tally {
-  color: #00584b;
-  background: #e0f1ec;
+  color: var(--accent);
+  background: var(--tint);
   line-height: 1.65;
-  padding: 24rpx;
-  margin-bottom: 24rpx;
-  border-radius: 16rpx;
+  padding: var(--pad);
+  margin-bottom: var(--pad);
+  border-radius: var(--field);
+  word-break: break-all;
 }
-.history-title { margin-top: 32rpx; }
+.rules { margin-top: 24rpx; background: var(--paper); padding: var(--gutter); border-radius: var(--card); }

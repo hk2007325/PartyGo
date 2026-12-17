@@ -2,6 +2,7 @@ const partyPage = require('../../utils/party-page')
 const { castVote } = require('../../services/polls')
 
 Page(partyPage({
+  vote: true,
   methods: {
     async choose(event) {
       const { party, poll } = this.data

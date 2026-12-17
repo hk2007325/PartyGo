@@ -1,81 +1,107 @@
+<wxs module="fmt" src="../../utils/format.wxs"/>
 <import src="../../components/plan-actions.wxml"/>
-<navigation-bar title="方案推荐" back="{{true}}" color="#172B35" background="#FFFFFF"></navigation-bar>
-<scroll-view class="scroll" scroll-y type="list">
-  <view class="content">
+<navigation-bar title="方案推荐" back="{{true}}"></navigation-bar>
+<scroll-view class="scroll" scroll-y type="list" scroll-into-view="{{scrollTarget}}">
+  <view class="content" id="voting-setup">
     <block wx:if="{{error}}">
       <include src="../../components/load-error.wxml"/>
     </block>
     <block wx:elif="{{party}}">
-      <include src="../../components/user-switch.wxml"/>
-      <view class="card">
-        <view class="heading">{{party.title}}</view>
-        <view class="amount">{{party.statusLabel}}{{party.terminal ? ' · 仅供回顾' : ''}}</view>
-        <view class="muted">{{party.location}} · {{party.people}} 人 · 总预算 ¥{{party.budget}}</view>
-        <view wx:if="{{party.type}}" class="muted">{{party.type}} · 人均预算约 ¥{{party.perPerson}}</view>
-        <view wx:if="{{party.timeText}}" class="muted">{{party.timeText}}</view>
-        <view wx:if="{{party.meetingPoint}}" class="muted">集合：{{party.meetingPoint}}</view>
-        <view wx:if="{{party.preference}}" class="muted">偏好：{{party.preference}}</view>
-        <view wx:if="{{party.environment}}" class="muted">环境：{{party.environment}} · 交通：{{party.transport}}</view>
-        <view wx:if="{{party.requirements}}" class="muted">特殊需求：{{party.requirements}}</view>
-        <block wx:if="{{finalPlan}}">
-          <navigator class="link" url="/pages/detail/detail?partyId={{party.id}}&planId={{finalPlan.id}}">最终行程 · {{finalPlan.title}} ›</navigator>
-          <view class="muted">最终方案已锁定</view>
-        </block>
-        <view wx:elif="{{canEdit}}" class="plan-actions">
-          <button class="plan-button decide" disabled="{{busy}}" bindtap="editParty">修改聚会条件</button>
-          <button wx:if="{{party.date}}" class="plan-button" loading="{{busy}}" disabled="{{busy}}" bindtap="regenerate">重新生成方案</button>
-        </view>
+      <view class="between record-head">
+        <view class="heading grow">{{party.title}}</view>
+        <view class="badge {{party.status}}">{{party.statusLabel}}</view>
       </view>
-      <view class="notice">场地和报价均为演示数据。交通只含场地间转场，不含出发和返程。</view>
-      <view wx:if="{{!party.generation && canEdit}}" class="card">旧版行程未校验营业时间与费用。请{{party.date ? '重新生成方案' : '先补齐聚会信息'}}。</view>
+      <view class="muted">{{party.location}} · {{party.people}} 人 · 总预算 ¥{{fmt.money(party.budget)}}</view>
+      <view wx:if="{{party.timeText}}" class="muted">{{party.timeText}}</view>
+      <view wx:if="{{party.terminal}}" class="caption">历史聚会，仅供回顾</view>
+      <view wx:if="{{party.type || party.preference || party.meetingPoint || party.environment || party.requirements}}" class="between conditions" hover-class="pressed" bindtap="toggleConditions" aria-role="button">
+        <text>{{party.type || '聚会信息'}}{{party.perPerson ? ' · 人均预算约 ¥' + fmt.money(party.perPerson) : ''}}</text>
+        <text class="amount">{{showConditions ? '收起' : '查看条件'}}</text>
+      </view>
+      <block wx:if="{{showConditions}}">
+        <view wx:if="{{party.meetingPoint}}" class="muted">集合地点 {{party.meetingPoint}}</view>
+        <view wx:if="{{party.preference}}" class="muted">偏好 {{party.preference}}</view>
+        <view wx:if="{{party.environment}}" class="muted">环境 {{party.environment}} · 交通 {{party.transport}}</view>
+        <view wx:if="{{party.requirements}}" class="muted">特殊需求 {{party.requirements}}</view>
+      </block>
+      <navigator wx:if="{{finalPlan}}" class="lockup" url="/pages/detail/detail?partyId={{party.id}}&planId={{finalPlan.id}}">
+        <view class="final-tag">最终方案已锁定</view>
+        <view class="between"><view class="title grow">{{finalPlan.title}}</view><image class="arrow" src="/assets/icons/route.png" aria-hidden="true"/></view>
+        <view class="muted">查看完整行程和费用</view>
+      </navigator>
+      <view wx:elif="{{canEdit}}" class="plan-actions">
+        <button class="plan-button plain" disabled="{{busy}}" bindtap="editParty">修改聚会条件</button>
+        <button wx:if="{{party.date}}" class="plan-button plain" loading="{{busy}}" disabled="{{busy}}" bindtap="regenerate">重新生成方案</button>
+      </view>
+      <view wx:if="{{plans.length && !party.terminal}}" class="decisions">
+        <navigator wx:if="{{poll.open}}" class="primary" url="/pages/vote/vote?partyId={{party.id}}">{{poll.myChoice ? '查看我的投票' : '进入投票'}}</navigator>
+        <block wx:elif="{{canEdit && plans.length > 1}}">
+          <button class="primary" bindtap="toggleVoting">{{votingSetup ? '收起投票设置' : poll ? '发起新一轮投票' : '发起投票'}} · 已选 {{checkedCount}} 套</button>
+          <view wx:if="{{votingSetup}}" class="card setup">
+            <view class="title">选择至少两套方案</view>
+            <button wx:for="{{plans}}" wx:key="id" class="secondary option {{item.checked ? 'picked' : ''}}"
+              disabled="{{busy}}" data-id="{{item.id}}" bindtap="togglePlan">
+              <view>{{item.checked ? '已选' : '选择'}} · {{item.title}} · 人均 ¥{{fmt.money(item.perPerson)}}</view>
+              <view>{{fmt.route(item.route)}}</view>
+            </button>
+            <include src="../../components/poll-settings.wxml"/>
+          </view>
+          <view wx:else class="caption share-note">勾选两套即可发到群里。设置截止时间可另开本机投票。</view>
+        </block>
+        <view wx:elif="{{canEdit}}" class="muted">只有一套方案，可直接确定。想投票可修改条件，多挑几个场地。</view>
+        <include src="../../components/share-action.wxml"/>
+      </view>
+      <view class="caption hint">场地与价格为演示数据，仅含场地间交通，出发和返程另计。</view>
+      <view wx:if="{{!party.generation && canEdit}}" class="notice">旧版行程未校验营业时间与费用。请{{party.date ? '重新生成方案' : '先补齐聚会信息'}}。</view>
       <view class="card" wx:if="{{poll}}">
         <view class="title">第 {{poll.round}} 轮 · {{poll.statusText}}</view>
-        <view class="muted">已有 {{poll.total}} 人投票 · 预计 {{poll.expected}} 人 · 进度 {{poll.progress}}%</view>
-        <view class="muted" wx:if="{{poll.open}}">截止：{{poll.deadline}} · {{poll.allowChange ? '允许改票' : '不可改票'}}</view>
+        <view class="muted">已投 {{poll.total}} 人 / 预计 {{poll.expected}} 人 · {{poll.progress}}%</view>
+        <view class="poll-track"><view class="poll-fill" style="width: {{poll.progress > 100 ? 100 : poll.progress}}%;"></view></view>
+        <view class="muted" wx:if="{{poll.open}}">截止 {{poll.deadline}} · {{poll.allowChange ? '允许改票' : '不可改票'}}</view>
         <view class="muted" wx:elif="{{!party.terminal && !finalPlan && poll.tied}}">最高票平票，发起人可在结果页确认或加投。</view>
         <view class="muted" wx:elif="{{!finalPlan && !poll.total}}">本轮无人投票，尚未确定方案。</view>
-        <navigator wx:if="{{poll.open}}" class="primary" url="/pages/vote/vote?partyId={{party.id}}">{{poll.myChoice ? '查看我的投票' : '进入投票'}}</navigator>
         <navigator class="secondary" url="/pages/result/result?partyId={{party.id}}">查看投票结果</navigator>
       </view>
-      <navigator wx:elif="{{history.length}}" class="link" url="/pages/result/result?partyId={{party.id}}">查看历史投票 ›</navigator>
-      <view wx:if="{{previousChoice}}" class="muted">旧版归档选择：{{previousChoice}}，不计入本轮。</view>
+      <navigator wx:elif="{{history.length}}" class="link" url="/pages/result/result?partyId={{party.id}}">查看历史投票</navigator>
+      <view wx:if="{{previousChoice}}" class="muted">旧版归档选择：{{fmt.route(previousChoice)}}，不计入本轮。</view>
       <view wx:if="{{feedback}}" class="notice">{{feedback}}</view>
       <view wx:if="{{!plans.length}}" class="title">暂时没有符合条件的方案</view>
       <view wx:if="{{party.notice}}" class="advice">{{party.notice}}</view>
       <block wx:if="{{plans.length}}">
-        <view class="title">候选方案 · {{plans.length}} 套</view>
-        <view wx:if="{{canEdit && plans.length > 1}}" class="hint">勾选至少两套，在下方对比或发起新投票。</view>
-        <view wx:for="{{plans}}" wx:key="id" class="card candidate {{item.checked ? 'outlined' : ''}}">
+        <view class="section">候选方案 · {{plans.length}} 套</view>
+        <view wx:if="{{canEdit && plans.length > 1}}" class="hint">勾选至少两套会弹出群分享，直接确定会锁定结果。</view>
+        <view wx:for="{{plans}}" wx:key="id" class="card candidate {{item.final ? 'winner' : item.checked ? 'outlined' : ''}}">
           <navigator url="/pages/detail/detail?partyId={{party.id}}&planId={{item.id}}">
             <view class="title">{{item.title}}</view>
             <view class="amount" wx:if="{{item.inBallot && !finalPlan}}">本轮投票 · {{item.count}} 票{{item.chosen ? ' · 我已投票' : ''}}</view>
             <view wx:if="{{item.feature}}" class="muted">{{item.feature}}</view>
-            <view class="price">人均约 ¥{{item.perPerson}} · 总计 ¥{{item.total}}</view>
-            <view class="route">{{item.combination}}</view>
+            <view class="price"><text class="money">¥{{fmt.money(item.perPerson)}}</text><text class="muted"> / 人 · 合计 ¥{{fmt.money(item.total)}}</text></view>
+            <view class="route">{{fmt.route(item.combination)}}</view>
+            <view wx:for="{{item.activities}}" wx:for-item="step" wx:key="id" class="muted">{{step.venueName}} · 人均约 ¥{{fmt.money(step.perPerson)}}</view>
             <view class="muted">预计 {{item.duration}} · 转场 {{item.travelMinutes}} 分钟</view>
-            <view class="muted" wx:if="{{item.startTime}}">{{item.startTime}}–{{item.endTime}} · 剩余预算 ¥{{item.remaining}}</view>
+            <view class="muted" wx:if="{{item.startTime}}">{{item.startTime}} - {{item.endTime}} · 剩余预算 ¥{{fmt.money(item.remaining)}}</view>
             <view wx:if="{{item.reason}}" class="reason">{{item.reason}}</view>
-            <view class="link">查看行程与费用 ›</view>
+            <view class="link">查看行程与费用</view>
           </navigator>
           <template is="planActions" data="{{plan: item, busy: busy, canEdit: canEdit, multiple: plans.length > 1}}"/>
         </view>
         <view wx:if="{{plans.length > 1}}" class="card compare">
           <view class="title">方案对比 · {{checkedCount >= 2 ? '已勾选' : '全部'}} {{comparison.length}} 套</view>
           <view class="compare-row header">
-            <view class="metric">预算 ¥{{party.budget}}</view>
+            <view class="metric">预算 ¥{{fmt.money(party.budget)}}</view>
             <view class="cell" wx:for="{{comparison}}" wx:key="id">{{item.title}}</view>
           </view>
           <view class="compare-row">
             <view class="metric">总计（元）</view>
-            <view class="cell" wx:for="{{comparison}}" wx:key="id">{{item.total}}</view>
+            <view class="cell" wx:for="{{comparison}}" wx:key="id">{{fmt.money(item.total)}}</view>
           </view>
           <view class="compare-row">
             <view class="metric">人均约（元）</view>
-            <view class="cell" wx:for="{{comparison}}" wx:key="id">{{item.perPerson}}</view>
+            <view class="cell" wx:for="{{comparison}}" wx:key="id">{{fmt.money(item.perPerson)}}</view>
           </view>
           <view class="compare-row">
             <view class="metric">剩余（元）</view>
-            <view class="cell" wx:for="{{comparison}}" wx:key="id">{{item.remaining}}</view>
+            <view class="cell" wx:for="{{comparison}}" wx:key="id">{{fmt.money(item.remaining)}}</view>
           </view>
           <view class="compare-row">
             <view class="metric">活动（项）</view>
@@ -99,11 +125,12 @@
           </view>
           <view class="caption">总时长含活动、交通和等候。偏好按命中项数 / 所选项数统计。</view>
         </view>
-        <block wx:if="{{canEdit && plans.length > 1}}">
-          <include src="../../components/poll-settings.wxml"/>
-        </block>
+        <button wx:if="{{canEdit && checkedCount >= 2 && party.date}}" class="primary" bindtap="shareSelection">分享已选 {{checkedCount}} 套到微信群</button>
+        <button wx:if="{{canEdit && plans.length > 1}}" class="secondary" bindtap="openVoting">设置本机投票 · 已选 {{checkedCount}} 套</button>
       </block>
+      <include src="../../components/user-switch.wxml"/>
     </block>
-    <view wx:else class="muted">加载中…</view>
+    <view wx:else class="empty">加载中…</view>
   </view>
 </scroll-view>
+<include src="../../components/share-sheet.wxml"/>

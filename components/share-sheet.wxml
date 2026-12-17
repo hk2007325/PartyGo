@@ -1,0 +1,20 @@
+<view wx:if="{{shareSheet}}" class="share-overlay">
+  <view class="share-mask" bindtap="closeShareSheet" aria-hidden="true"></view>
+  <view class="share-panel">
+    <view class="between">
+      <view class="title grow">{{shareSheet.final ? '分享最终行程' : shareSheet.options.length > 1 ? '发到群里，大家一起选' : '分享这套行程'}}</view>
+      <view class="share-close" aria-role="button" hover-class="pressed" bindtap="closeShareSheet">关闭</view>
+    </view>
+    <view class="muted">{{shareSheet.date}} · {{shareSheet.people}} 人 · {{shareSheet.options.length}} 套演示行程</view>
+    <scroll-view class="share-scroll" scroll-y type="list" style="height: {{shareSheet.options.length * 116}}rpx;">
+      <view wx:for="{{shareSheet.options}}" wx:key="label" class="row share-row">
+        <view class="share-letter">{{item.label}}</view>
+        <view class="grow share-itinerary">{{item.route}}</view>
+        <view class="share-cost">¥{{fmt.money(item.perPerson)}} / 人</view>
+      </view>
+    </scroll-view>
+    <view class="caption">{{shareSheet.final ? '群友可查看最终行程。后续修改不会同步。' : '群友可查看行程、复制选择并回群发送。群回复不会自动计入本机投票。'}}</view>
+    <button class="primary" open-type="share">分享到微信群</button>
+    <view class="share-preview" aria-role="button" hover-class="pressed" bindtap="previewShare">先看分享预览</view>
+  </view>
+</view>

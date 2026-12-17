@@ -1,0 +1,30 @@
+<wxs module="fmt" src="../../utils/format.wxs"/>
+<navigation-bar title="聚会方案" back="{{true}}"></navigation-bar>
+<scroll-view class="scroll" scroll-y type="list">
+  <view class="content">
+    <view wx:if="{{error}}" class="card error">{{error}}</view>
+    <block wx:elif="{{plans.length}}">
+      <view class="share-head">
+        <view class="heading">{{final ? '最终行程' : '候选方案'}} · {{date}}</view>
+        <view class="muted">深圳市南山区 · {{people}} 人 · 仅供演示</view>
+        <view class="muted">这是分享时的只读行程，后续修改不会同步。{{final ? '' : '请在群里回复方案字母，回复不会自动计票。'}}</view>
+        <button class="primary" open-type="share">选择微信群分享</button>
+      </view>
+      <view wx:for="{{plans}}" wx:key="label" class="card candidate {{final ? 'winner' : ''}}">
+        <view class="between"><view class="title">方案 {{item.label}}</view><view class="muted"><text class="money">¥{{fmt.money(item.perPerson)}}</text> / 人</view></view>
+        <view class="amount">全员合计 ¥{{fmt.money(item.total)}}（含转场）</view>
+        <view wx:for="{{item.activities}}" wx:for-item="stop" wx:key="id" class="stop">
+          <view wx:if="{{stop.transfer}}" class="transfer">{{stop.transfer.mode}}约 {{stop.transfer.durationMinutes}} 分钟 · 全员 ¥{{fmt.money(stop.transfer.total)}}</view>
+          <view class="between">
+            <view class="stop-time">{{stop.time}}</view>
+            <view class="stop-price">合计 ¥{{fmt.money(stop.total)}}</view>
+          </view>
+          <view>{{stop.name}}</view>
+          <view class="muted">{{stop.address}}</view>
+        </view>
+        <button wx:if="{{!final}}" class="secondary" data-label="{{item.label}}" bindtap="copyReply">复制“我选 {{item.label}}”回群发送</button>
+      </view>
+    </block>
+    <navigator class="link" open-type="switchTab" url="/pages/home/home">打开 PartyGo 首页</navigator>
+  </view>
+</scroll-view>

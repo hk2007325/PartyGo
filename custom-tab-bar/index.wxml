@@ -1,0 +1,13 @@
+<view class="pg-theme tabs">
+  <view wx:for="{{tabs}}" wx:key="path" class="tab {{selected === index ? 'current' : ''}}"
+    aria-role="button" aria-label="{{item.label + (selected === index ? '，当前页面' : '')}}"
+    hover-class="pressed" hover-stay-time="160" data-index="{{index}}" bindtap="switchPage">
+    <view wx:if="{{index === 1}}" class="create">
+      <image class="plus" src="/assets/icons/plus.png" aria-hidden="true"/>
+    </view>
+    <block wx:else>
+      <image class="icon" src="/assets/icons/{{item.icon}}{{selected === index ? '-on' : ''}}.png" aria-hidden="true"/>
+      <text>{{item.label}}</text>
+    </block>
+  </view>
+</view>

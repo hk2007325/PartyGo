@@ -23,13 +23,16 @@ function filterVenues(catalog, party, start, end) {
 }
 
 // 最多三站，不重复同类活动。每个前缀本身也是一套可选行程，短时段可以只安排一站。
-function enumerate(venues, party, start, end, offer) {
+function enumerate(venues, party, start, end, offer, fixedRoute = null) {
+  // 换项目时只有目标站是空位，其他站固定场地和顺序，交通与营业时间仍按整条路线计算。
+  const slots = fixedRoute && fixedRoute.map(id => id ? venues.filter(v => v.id === id) : venues)
+  const limitStops = slots ? slots.length : 3
   const meals = MEALS.filter(([a, b]) => overlap(start, end, a, b) >= 30)
   const routes = new Map()
   const path = []
   function visit(lastEnd, total, travel, wait, meters, meal) {
     const last = path[path.length - 1]
-    for (const venue of venues) {
+    for (const venue of slots ? slots[path.length] : venues) {
       if (total + venue.cost > party.budgetCents || path.some(s => s.venue.type === venue.type)) continue
       let ways = [null]
       if (last) {
@@ -62,7 +65,7 @@ function enumerate(venues, party, start, end, offer) {
           const distance = meters + (trip ? trip.meters : 0)
           path.push({ venue, trip, arrival, begin, finish })
           offer(path, cost, travel + transit, waiting, distance, hasMeal)
-          if (path.length < 3 && finish < end) {
+          if (path.length < limitStops && finish < end) {
             visit(finish, cost, travel + transit, waiting, distance, hasMeal)
           }
           path.pop()
